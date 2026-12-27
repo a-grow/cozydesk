@@ -38,6 +38,7 @@ export function hasBackupData() {
 
 // Gather every cozydesk key into a single object and trigger a file download.
 export function downloadBackup() {
+  try { localStorage.setItem('cozydesk_backup_last', String(Date.now())); } catch { /* storage full: still make the file */ }
   const data = {};
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);

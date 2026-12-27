@@ -80,7 +80,7 @@ export default function SavedDesksSection({ themeName, onLoad, screen = 'load' }
       setRestoreMsg({
         kind: 'error',
         text: result.reason === 'write-failed'
-          ? "Couldn't restore — your browser's storage is full. Nothing was changed."
+          ? "Couldn't restore. Your browser's storage is full. Nothing was changed."
           : "Hmm, that doesn't look like a CozyDesk backup file.",
       });
     }
@@ -131,9 +131,8 @@ export default function SavedDesksSection({ themeName, onLoad, screen = 'load' }
       <>
       {/* ── Backup warning + actions ── */}
       <div style={{ fontFamily: FONT, fontSize: '0.85rem', lineHeight: 1.5, color: 'var(--sb-heading)', marginBottom: '8px' }}>
-        Your desks live on your computer, not in the cloud. A backup saves every desk in every world
-        into one file you keep. If you ever clear the app's data — or switch computers — that file
-        is how you bring them all back.
+        Your desks live only on this computer. A backup file keeps them all safe, and lets you
+        move them to a new one.
       </div>
       <div style={{ display: 'flex', gap: '5px', marginBottom: '6px' }}>
         <Btn
@@ -177,7 +176,7 @@ export default function SavedDesksSection({ themeName, onLoad, screen = 'load' }
             {/* ── EMPTY SLOT: plain text ── */}
             {!data && (
               <span style={{ fontFamily: FONT, fontSize: '0.8rem', color: 'var(--sb-subtext)', opacity: 0.7 }}>
-                Slot {slot} — Empty
+                Slot {slot}: empty
               </span>
             )}
 

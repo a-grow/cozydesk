@@ -86,7 +86,7 @@ export default function SmallScreenGate({ children }) {
           marginBottom: '30px',
         }}
       >
-        It's a drag-and-drop desk you set up with a mouse — so it lives on your
+        You set up your desk by dragging things with a mouse, so it lives on your
         laptop or desktop. Open{' '}
         <span style={{ color: '#fdf6ec', fontWeight: 700 }}>app.cozydesk.app</span>{' '}
         on your computer to build your cozy workspace.

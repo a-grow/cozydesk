@@ -94,7 +94,9 @@ export default function Mugzy() {
 
   return (
     <div
+      className="mugzy-corner"
       style={{
+        transition: "opacity 0.5s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)",
         position: "absolute",
         right: "26px",
         bottom: "22px",

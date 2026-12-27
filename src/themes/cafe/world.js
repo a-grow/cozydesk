@@ -84,7 +84,7 @@ export default {
   price: "$2.99",
   gumroadProductId: "ag20VA20ZA5MRprzdCfkbQ==",
   gumroadUrl: "https://doodleandy.gumroad.com/l/cafe-morning",
-  flavor: "A fresh cup and a cozy table that's always waiting. It's morning here whenever you need it to be — quiet, unhurried, and entirely yours.",
+  flavor: "A fresh cup and a cozy table that's always waiting. It's morning here whenever you need it to be: quiet, unhurried, and entirely yours.",
   backgroundImage: cafeBackground,
   music: [cafe1, cafe2, cafe3, cafe4],
   config,

@@ -58,7 +58,7 @@ class ErrorBoundary extends React.Component {
                 color: "#5a4a3a",
               }}
             >
-              Oops — something hiccuped
+              Oops, something hiccuped
             </h1>
             <p
               style={{
@@ -68,7 +68,7 @@ class ErrorBoundary extends React.Component {
                 color: "#7a6a5a",
               }}
             >
-              CozyDesk ran into a little snag. Don't worry — your saved desks
+              CozyDesk ran into a little snag. Don't worry, your saved desks
               are safe. A quick reload usually sets things right.
             </p>
             <p
@@ -79,7 +79,7 @@ class ErrorBoundary extends React.Component {
                 color: "#a89a88",
               }}
             >
-              (No need to clear your browser data — that would erase your desks.)
+              (No need to clear your browser data. That would erase your desks.)
             </p>
             <button
               onClick={this.handleReload}

@@ -3,17 +3,18 @@ import { createPortal } from 'react-dom';
 import {
   THEME_CONFIGS,
   availableThemeNames,
-  THEME_BACKGROUNDS,
   THEME_GUMROAD_URLS,
   WORLDS,
 } from '../../themes/themeRegistry';
 import { isPaidWorld, isWorldUnlocked, verifyAndUnlock, paidWorlds } from '../../utils/licenseManager';
-import allAccessBanner from '../../assets/backgrounds/all-access-banner.png';
+import { WORLD_PICTURES } from '../../themes/worldPictures';
 import { soundManager } from '../../utils/soundManager';
 
 // Flavor text and price come from each world's world.js.
 const FLAVOR = Object.fromEntries(WORLDS.filter((w) => w.flavor).map((w) => [w.key, w.flavor]));
 const PRICE = Object.fromEntries(WORLDS.filter((w) => w.price).map((w) => [w.key, w.price]));
+
+const BUNDLE_TEXT = "Café, Steampunk, Space Cruiser and Ancient Dynasty, all in one. Buy once, they're all yours.";
 
 const overlay = {
   position: 'fixed', inset: 0, zIndex: 10000,
@@ -86,7 +87,7 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
             Enter your unlock key
           </div>
           <div style={{ fontSize: '14.5px', lineHeight: 1.55, color: '#8a6f52', marginBottom: '20px' }}>
-            Check your email for a message from Gumroad — it has your key inside.
+            Check your email for a message from Gumroad. Your key is inside.
             Paste it below and press Unlock.
           </div>
 
@@ -172,178 +173,53 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
     }
   }
 
-  // ---------- All-Access bundle preview screen ----------
-  if (previewWorld === 'allaccess') {
-    return createPortal(
-      <div style={overlay} onClick={onClose}>
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: 'relative',
-            width: 'min(560px, 92vw)',
-            borderRadius: '18px',
-            overflow: 'hidden',
-            boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
-            fontFamily: "'Nunito', sans-serif",
-          }}
-        >
-          <div style={{
-            position: 'absolute', inset: 0,
-            backgroundImage: `url(${allAccessBanner})`,
-            backgroundSize: 'cover', backgroundPosition: 'center',
-            filter: 'brightness(1.25)',
-          }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(20,16,24,0.25)' }} />
-
-          <div style={{
-            position: 'relative',
-            margin: '40px auto',
-            maxWidth: '400px',
-            padding: '30px 26px',
-            borderRadius: '18px',
-            background: 'rgba(20,16,24,0.42)',
-            backdropFilter: 'blur(8px)',
-            WebkitBackdropFilter: 'blur(8px)',
-            border: '1px solid rgba(255,255,255,0.18)',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.28)',
-            color: '#fff', textAlign: 'center',
-          }}>
-            <div style={{ fontSize: '28px', fontWeight: 800, marginBottom: '14px' }}>
-              Unlock Every World
-            </div>
-            <div style={{ fontSize: '16px', lineHeight: 1.6, maxWidth: '440px', margin: '0 auto 28px', opacity: 0.96 }}>
-              Café, Steampunk, Space Cruiser and Ancient Dynasty, all in one. Buy once, they're all yours.
-            </div>
-            <button
-              type="button"
-              onClick={() => window.open(THEME_GUMROAD_URLS.allaccess, '_blank', 'noopener,noreferrer')}
-              style={{
-                padding: '13px 30px', borderRadius: '30px',
-                border: '1px solid rgba(255,240,200,0.6)',
-                cursor: 'pointer', fontWeight: 800, fontSize: '16px',
-                background: 'linear-gradient(180deg, #ffd98a 0%, #f6b73c 55%, #e8992e 100%)',
-                color: '#3a2410',
-                boxShadow: '0 6px 20px rgba(180,120,30,0.45), inset 0 1px 1px rgba(255,255,255,0.5)',
-              }}
-            >
-              Get All-Access — $10.99
-            </button>
-            <div
-              onClick={openKeyEntry}
-              style={{
-                marginTop: '18px', fontSize: '13px', textDecoration: 'underline',
-                cursor: 'pointer', opacity: 0.9,
-              }}
-            >
-              Already bought? Enter your key
-            </div>
-          </div>
-
-          <div
-            onClick={() => setPreviewWorld(null)}
-            style={{
-              position: 'absolute', top: '14px', left: '16px', zIndex: 2,
-              color: '#fff', fontSize: '22px', cursor: 'pointer', lineHeight: 1,
-              textShadow: '0 1px 4px rgba(0,0,0,0.6)',
-            }}
-            title="Back"
-          >
-            ‹
-          </div>
-          <div
-            onClick={onClose}
-            style={{
-              position: 'absolute', top: '14px', right: '16px', zIndex: 2,
-              color: '#fff', fontSize: '22px', cursor: 'pointer', lineHeight: 1,
-              textShadow: '0 1px 4px rgba(0,0,0,0.6)',
-            }}
-            title="Close"
-          >
-            ×
-          </div>
-        </div>
-      </div>,
-      document.body
-    );
-  }
-
-  // ---------- Unlock preview screen (single world) ----------
+  // ---------- Buy screen (one world, or the All-Access bundle) ----------
   if (previewWorld) {
-    const cfg = THEME_CONFIGS[previewWorld];
-    const bg = THEME_BACKGROUNDS[previewWorld];
-    const url = THEME_GUMROAD_URLS[previewWorld];
+    const bundle = previewWorld === 'allaccess';
+    const title = bundle ? 'Unlock Every World' : THEME_CONFIGS[previewWorld]?.name || previewWorld;
+    const text = bundle ? BUNDLE_TEXT : FLAVOR[previewWorld];
+    const picture = WORLD_PICTURES[bundle ? 'all-access' : previewWorld];
+    const corner = {
+      position: 'absolute', top: '12px', zIndex: 2, width: '34px', height: '34px', borderRadius: '50%', padding: 0,
+      border: 'none', background: 'rgba(30,20,16,0.62)', color: '#fff', fontSize: '20px', lineHeight: 1, cursor: 'pointer',
+    };
     return createPortal(
       <div style={overlay} onClick={onClose}>
         <div
           onClick={(e) => e.stopPropagation()}
           style={{
-            position: 'relative',
-            width: 'min(560px, 92vw)',
-            borderRadius: '18px',
-            overflow: 'hidden',
-            boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
-            fontFamily: "'Nunito', sans-serif",
+            position: 'relative', width: 'min(560px, 92vw)', maxHeight: '92vh', overflowY: 'auto',
+            borderRadius: '18px', background: '#fff8f0', boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+            fontFamily: "'Nunito', sans-serif", textAlign: 'center', color: '#4b3b2a',
           }}
         >
-          <div style={{
-            position: 'absolute', inset: 0,
-            backgroundImage: `url(${bg})`,
-            backgroundSize: 'cover', backgroundPosition: 'center',
-          }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)' }} />
-
-          <div style={{ position: 'relative', padding: '40px 32px', color: '#fff', textAlign: 'center' }}>
-            <div style={{ fontSize: '28px', fontWeight: 800, marginBottom: '14px' }}>
-              {cfg?.name || previewWorld}
-            </div>
-            <div style={{ fontSize: '16px', lineHeight: 1.6, maxWidth: '420px', margin: '0 auto 28px', opacity: 0.95 }}>
-              {FLAVOR[previewWorld]}
-            </div>
+          <img src={picture} alt={`${title}, decorated`} style={{ display: 'block', width: '100%', aspectRatio: bundle ? '16 / 9' : '16 / 10', objectFit: 'cover' }} />
+          <div style={{ padding: '22px 28px 26px' }}>
+            <div style={{ fontSize: '26px', fontWeight: 800, marginBottom: '8px' }}>{title}</div>
+            <div style={{ fontSize: '16px', lineHeight: 1.55, maxWidth: '430px', margin: '0 auto 20px', color: '#6b5340' }}>{text}</div>
             <button
               type="button"
-              onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
+              onClick={() => window.open(THEME_GUMROAD_URLS[previewWorld], '_blank', 'noopener,noreferrer')}
               style={{
-                padding: '13px 30px', borderRadius: '30px', border: 'none',
-                cursor: 'pointer', fontWeight: 800, fontSize: '16px',
-                background: '#fff', color: '#2a2030',
-                boxShadow: '0 6px 20px rgba(0,0,0,0.35)',
+                padding: '13px 30px', borderRadius: '30px', border: '1px solid rgba(255,240,200,0.6)', cursor: 'pointer',
+                fontWeight: 800, fontSize: '17px', fontFamily: "'Nunito', sans-serif",
+                background: 'linear-gradient(180deg, #ffd98a 0%, #f6b73c 55%, #e8992e 100%)', color: '#3a2410',
+                boxShadow: '0 6px 18px rgba(180,120,30,0.4), inset 0 1px 1px rgba(255,255,255,0.5)',
               }}
             >
-              Unlock — {PRICE[previewWorld] || '$2.99'}
+              {bundle ? 'Get All-Access for $10.99' : `Unlock for ${PRICE[previewWorld] || '$2.99'}`}
             </button>
-            <div
+            <div style={{ marginTop: '10px', fontSize: '14px', color: '#8a6f52' }}>One payment. No subscription.</div>
+            <button
+              type="button"
               onClick={openKeyEntry}
-              style={{
-                marginTop: '18px', fontSize: '13px', textDecoration: 'underline',
-                cursor: 'pointer', opacity: 0.9,
-              }}
+              style={{ marginTop: '12px', border: 'none', background: 'none', padding: '4px', fontSize: '14px', fontFamily: "'Nunito', sans-serif", textDecoration: 'underline', cursor: 'pointer', color: '#7a5f45' }}
             >
               Already bought? Enter your key
-            </div>
+            </button>
           </div>
-
-          <div
-            onClick={() => setPreviewWorld(null)}
-            style={{
-              position: 'absolute', top: '14px', left: '16px', zIndex: 2,
-              color: '#fff', fontSize: '22px', cursor: 'pointer', lineHeight: 1,
-              textShadow: '0 1px 4px rgba(0,0,0,0.6)',
-            }}
-            title="Back"
-          >
-            ‹
-          </div>
-          <div
-            onClick={onClose}
-            style={{
-              position: 'absolute', top: '14px', right: '16px', zIndex: 2,
-              color: '#fff', fontSize: '22px', cursor: 'pointer', lineHeight: 1,
-              textShadow: '0 1px 4px rgba(0,0,0,0.6)',
-            }}
-            title="Close"
-          >
-            ×
-          </div>
+          <button type="button" onClick={() => setPreviewWorld(null)} style={{ ...corner, left: '12px' }} title="Back" aria-label="Back">‹</button>
+          <button type="button" onClick={onClose} style={{ ...corner, right: '12px' }} title="Close" aria-label="Close">×</button>
         </div>
       </div>,
       document.body
@@ -391,7 +267,7 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
         }}>
           {availableThemeNames.map((key) => {
             const cfg = THEME_CONFIGS[key];
-            const bg = THEME_BACKGROUNDS[key];
+            const bg = WORLD_PICTURES[key];
             const paid = isPaidWorld(key);
             const unlocked = isWorldUnlocked(key);
             const locked = paid && !unlocked;
@@ -415,7 +291,7 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
                   backgroundImage: bg ? `url(${bg})` : 'none',
                   backgroundColor: '#e8ddd0',
                   backgroundSize: 'cover', backgroundPosition: 'center',
-                  filter: locked ? 'brightness(0.7)' : 'none',
+                  
                 }} />
 
                 {locked && (
@@ -463,51 +339,23 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
               boxShadow: '0 4px 16px rgba(0,0,0,0.22)',
               minHeight: '150px',
               display: 'flex',
+              flexWrap: 'wrap',
               alignItems: 'center',
-              justifyContent: 'center',
+              background: '#ffeeda',
             }}
           >
-            <div style={{
-              position: 'absolute', inset: 0,
-              backgroundImage: `url(${allAccessBanner})`,
-              backgroundSize: 'cover', backgroundPosition: 'center',
-              filter: 'brightness(1.25)',
-            }} />
-            <div style={{ position: 'absolute', inset: 0, background: 'rgba(20,16,24,0.22)' }} />
-            <div style={{
-              position: 'relative',
-              margin: '18px',
-              padding: '18px 24px',
-              borderRadius: '16px',
-              background: 'rgba(20,16,24,0.42)',
-              backdropFilter: 'blur(8px)',
-              WebkitBackdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255,255,255,0.18)',
-              boxShadow: '0 4px 18px rgba(0,0,0,0.25)',
-              color: '#fff',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '11px',
-              textAlign: 'center',
-              maxWidth: '480px',
-            }}>
-              <div style={{ fontSize: '22px', fontWeight: 800 }}>
-                Unlock Every World
-              </div>
-              <div style={{ fontSize: '15px', lineHeight: 1.55, opacity: 0.96 }}>
-                Café, Steampunk, Space Cruiser and Ancient Dynasty, all in one. Buy once, they're all yours.
-              </div>
+            <img src={WORLD_PICTURES['all-access']} alt="" style={{ flex: '1 1 230px', minWidth: 0, alignSelf: 'stretch', aspectRatio: '16 / 9', objectFit: 'cover', display: 'block' }} />
+            <div style={{ flex: '1 1 230px', padding: '18px 20px', textAlign: 'center', color: '#4b3b2a', boxSizing: 'border-box' }}>
+              <div style={{ fontSize: '20px', fontWeight: 800 }}>Unlock Every World</div>
+              <div style={{ fontSize: '14.5px', lineHeight: 1.5, margin: '6px 0 12px', color: '#6b5340' }}>{BUNDLE_TEXT}</div>
               <div style={{
-                marginTop: '4px',
-                padding: '10px 22px', borderRadius: '24px',
+                display: 'inline-block', padding: '10px 20px', borderRadius: '24px',
                 border: '1px solid rgba(255,240,200,0.6)',
                 background: 'linear-gradient(180deg, #ffd98a 0%, #f6b73c 55%, #e8992e 100%)',
-                color: '#3a2410',
-                fontWeight: 800, fontSize: '14px',
+                color: '#3a2410', fontWeight: 800, fontSize: '15px',
                 boxShadow: '0 4px 14px rgba(180,120,30,0.45), inset 0 1px 1px rgba(255,255,255,0.5)',
               }}>
-                Get All-Access — $10.99
+                Get All-Access for $10.99
               </div>
             </div>
           </div>

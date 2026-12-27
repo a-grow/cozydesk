@@ -70,7 +70,7 @@ export default {
   price: "$2.99",
   gumroadProductId: "dTPl_boio9BdX4AmKgLFDA==",
   gumroadUrl: "https://doodleandy.gumroad.com/l/steampunk",
-  flavor: "Brass, lamplight, and the slow turn of gears. A workshop built for long, focused hours — where the work pulls you in and the world outside goes quiet.",
+  flavor: "Brass, lamplight, and the slow turn of gears. A workshop built for long, focused hours, where the work pulls you in and the world outside goes quiet.",
   backgroundImage: steampunkBackground,
   music: [steampunk1, steampunk2, steampunk3, steampunk4],
   config,

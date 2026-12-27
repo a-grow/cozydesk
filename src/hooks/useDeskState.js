@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { getThemeConfig, THEME_CONFIGS } from "../themes/themeRegistry";
 import { soundManager } from '../utils/soundManager';
 import { isRestoreDone } from '../utils/backupManager';
+import { getStarterDesk } from '../utils/starterDesk';
 
 const DEFAULT_ITEMS_PER_PAPER = 6;
 
@@ -77,6 +78,15 @@ export function useDeskState({ dimensions, themeName }) {
             const sharedRaw = localStorage.getItem('cozydesk_shared_calendar_events');
             setCalendarEvents(sharedRaw ? JSON.parse(sharedRaw) : {});
           } catch (_) { setCalendarEvents({}); }
+        }
+        // First-time visitors start with a decorated desk instead of an empty one.
+        const starter = getStarterDesk(theme, dimensions);
+        if (starter) {
+          setStickers(starter.stickers);
+          setPapers(starter.papers);
+          setReminders(starter.reminders);
+          setClocks(starter.clocks);
+          setCalendars(starter.calendars);
         }
         return;
       }

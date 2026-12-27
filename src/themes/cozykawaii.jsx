@@ -13,25 +13,22 @@ import CalendarSticker from "../components/CalendarSticker";
 import ContextMenu from "../components/ContextMenu";
 import Mugzy from "../components/Mugzy";
 import FocusOverlay from "../components/FocusOverlay";
+import FirstTour from "../components/FirstTour";
+import DeskCards from "../components/DeskCards";
+import { tourPending, startTour, onTourChange, takeHandlesTip } from "../utils/tourState";
 import { onFocusChange } from "../utils/focusBus";
 import { useTheme } from "./ThemeContext";
 import { useDeskState } from "../hooks/useDeskState";
 import deskImg from "../assets/backgrounds/cozycornerbg.png";
 import { soundManager } from '../utils/soundManager';
 import { mugzySay } from '../utils/mugzyBus';
+import { countsOn, setCounts } from '../utils/visitCounter';
 import { ambienceManager } from '../utils/ambienceManager';
 import FoodGenerator from '../components/FoodGenerator';
 import { healStickerSrc, healNoteSrc } from '../utils/assetHeal';
 import pkg from '../../package.json';
 
 const SIDEBAR_WIDTH = 250;
-
-// Read the fullscreen-tip flag ONCE at module load (not per-render) so a
-// re-render can't re-trigger the hint. Mirrors INITIAL_EXISTING_USER pattern.
-const INITIAL_FS_TIP_SEEN = (() => {
-  try { return localStorage.getItem('cozydesk_fullscreen_tip_seen') === 'yes'; }
-  catch (_) { return true; }
-})();
 
 // ─── Settings overlay position ────────────────────────────────────────────────
 const overlayStyle = {
@@ -84,7 +81,16 @@ export default function Cozykawaii() {
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [focusActive, setFocusActive] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
-  const [showFsTip, setShowFsTip] = useState(!INITIAL_FS_TIP_SEEN);
+  const [touring, setTouring] = useState(tourPending);
+  const [countsAllowed, setCountsAllowed] = useState(countsOn);
+  useEffect(() => onTourChange(() => setTouring(tourPending())), []);
+  const showSidebar = useCallback(() => setSidebarVisible(true), []);
+  const clearSelection = useCallback(() => setSelectedId(null), []);
+  // First sticker clicked after the tour: Mugzy explains the little handles (once, ever).
+  useEffect(() => {
+    if (selectedId?.type !== 'sticker' || !takeHandlesTip()) return;
+    setTimeout(() => mugzySay("See the little dots? Pull a corner to resize, use the top one to spin, and the arrows to flip."), 500);
+  }, [selectedId]);
 
   // Keep the button icon in sync with the browser's real fullscreen state.
   // Sync immediately on mount too (not just on change events) so a world-switch
@@ -95,11 +101,6 @@ export default function Cozykawaii() {
     onFsChange();
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
-
-  const dismissFsTip = useCallback(() => {
-    try { localStorage.setItem('cozydesk_fullscreen_tip_seen', 'yes'); } catch (_) {}
-    setShowFsTip(false);
   }, []);
 
   // Fullscreen can ONLY be triggered by a user gesture (browser rule). Guarded
@@ -449,7 +450,11 @@ export default function Cozykawaii() {
       onClick={() => { setSelectedId(null); setActiveMenu(null); setContextMenu(null); }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedId(null); }}
       onDragOver={(e) => e.preventDefault()}
-      onDrop={desk.handleDeskDrop}
+      onDrop={(e) => {
+        // Let go over the sidebar = changed their mind. (It used to land hidden behind the sidebar.)
+        if (sidebarVisible && e.clientX < SIDEBAR_WIDTH) { e.preventDefault(); return; }
+        desk.handleDeskDrop(e);
+      }}
     >
       {/* ── Sidebar tab toggle ── */}
       <button
@@ -493,38 +498,12 @@ export default function Cozykawaii() {
         </svg>
       </button>
 
-      {/* ── One-time "go fullscreen" cozy tip ── */}
-      {showFsTip && (
-        <div
-          onClick={e => e.stopPropagation()}
-          style={{
-            position: 'absolute', top: '62px', right: '16px', zIndex: 400,
-            maxWidth: '260px',
-            background: 'rgba(255,253,248,0.96)', backdropFilter: 'blur(5px)',
-            border: '1px solid rgba(224,212,200,0.7)', borderRadius: '14px',
-            boxShadow: '0 6px 24px rgba(0,0,0,0.14)',
-            padding: '14px 16px', fontFamily: "'Nunito', sans-serif",
-          }}
-        >
-          <p style={{ margin: '0 0 12px 0', color: '#4b3b2a', fontSize: '0.88rem', fontWeight: 600, lineHeight: 1.4 }}>
-            🌸 For the best fit, go fullscreen before you decorate. Your desk arranges itself to the window size, so setting it up big keeps everything where you want it.
-          </p>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button
-              onClick={() => { toggleFullscreen(); dismissFsTip(); }}
-              style={{ flex: 1, padding: '8px 10px', border: 'none', borderRadius: '10px', background: '#d4a373', color: 'white', fontFamily: "'Nunito', sans-serif", fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
-            >
-              Go fullscreen ✨
-            </button>
-            <button
-              onClick={dismissFsTip}
-              style={{ padding: '8px 10px', border: 'none', borderRadius: '10px', background: '#eee', color: '#4b3b2a', fontFamily: "'Nunito', sans-serif", fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
-            >
-              Maybe later
-            </button>
-          </div>
-        </div>
-      )}
+      {/* ── One small card at a time: Safari warning, backup reminder or fullscreen tip ── */}
+      <DeskCards
+        touring={touring}
+        itemCount={desk.stickers.length + desk.notes.length + desk.papers.length}
+        goFullscreen={toggleFullscreen}
+      />
 
       {/* ── Sidebar ── */}
       <div
@@ -562,12 +541,15 @@ export default function Cozykawaii() {
           <h3 style={{ margin: "0 0 10px 0", color: "#4b3b2a", borderBottom: "1px solid #ecddd0", paddingBottom: "10px", fontFamily: "'Nunito', sans-serif" }}>
             Settings
           </h3>
+          {/* Only for people who once switched the room off (plain white in a browser): the way back. */}
+          {desk.themeMode !== "cozy" && (
           <button
             style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#e0d4c8", color: "#4b3b2a", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
-            onClick={() => desk.setThemeMode(t => t === "cozy" ? "desktop" : "cozy")}
+            onClick={() => desk.setThemeMode("cozy")}
           >
-            {desk.themeMode === "cozy" ? "🖥️ Transparent Background" : "🌿 Cozy Background"}
+            🌿 Bring the room back
           </button>
+          )}
           <button
             style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#d4e0c8", color: "#3b4b2a", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
             onClick={desk.handleTidyDesk}
@@ -582,7 +564,7 @@ export default function Cozykawaii() {
               else { desk.enableCalendarSharing(); setCalendarShared(true); }
             }}
           >
-            📅 Calendar events shared in every theme · {calendarShared ? "On" : "Off"}
+            📅 Same calendar in every world · {calendarShared ? "On" : "Off"}
           </button>
           <button
             style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#f0e0d6", color: "#5a3b2a", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
@@ -597,6 +579,19 @@ export default function Cozykawaii() {
             ☕ Show Mugzy · {mugzyOn ? "On" : "Off"}
           </button>
           <button
+            style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#fbdce8", color: "#6b3a52", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
+            onClick={() => { soundManager.play('sfx_click_button'); setActiveMenu(null); startTour(); }}
+          >
+            👋 Show me around
+          </button>
+          <button
+            style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#e6e0f0", color: "#40355a", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
+            title="Simple counts like which world people try. No names, no cookies, never your desk."
+            onClick={() => { soundManager.play('sfx_click_button'); setCounts(!countsAllowed); setCountsAllowed(!countsAllowed); }}
+          >
+            📊 Anonymous counts · {countsAllowed ? "On" : "Off"}
+          </button>
+          <button
             style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#ffe0e0", color: "#c00", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
             onClick={(e) => { e.stopPropagation(); soundManager.play('sfx_areyousure'); setShowClearConfirm(true); }}
           >
@@ -604,6 +599,9 @@ export default function Cozykawaii() {
           </button>
           <p style={{ margin: "8px 0 0 0", color: "#a07850", fontSize: "13px", textAlign: "center", fontFamily: "'Nunito', sans-serif" }}>
             CozyDesk v{pkg.version} · Your cozy productivity hub 🌸
+          </p>
+          <p style={{ margin: 0, maxWidth: "250px", alignSelf: "center", color: "#a07850", fontSize: "12.5px", lineHeight: 1.4, textAlign: "center", fontFamily: "'Nunito', sans-serif" }}>
+            The artwork was made with AI tools, then checked by hand and finished in Procreate.
           </p>
           <a
             href={`mailto:cozydesksupport@gmail.com?subject=${encodeURIComponent(`CozyDesk Bug Report (v${pkg.version})`)}&body=${encodeURIComponent(`Tell us what happened:\n\n\nWhat did you expect instead?\n\n\nBrowser (Chrome, Safari, etc.):\n\n\n———\nApp version: ${pkg.version}\n(Please keep this version line so we know which build you're on. Thank you! 🌸)`)}`}
@@ -686,7 +684,7 @@ export default function Cozykawaii() {
               One calendar everywhere?
             </h3>
             <p style={{ margin: "0 0 16px 0", color: "#6b5b4a", lineHeight: "1.5", fontSize: "0.88rem", fontFamily: "'Nunito', sans-serif" }}>
-              Want your calendar events to show up in all your themes?<br/>
+              Want your calendar events to show up in all your worlds?<br/>
               <span style={{ color: "#a07850", fontSize: "0.82rem" }}>You can change this anytime in Settings.</span>
             </p>
             <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginBottom: "14px" }}>
@@ -736,8 +734,8 @@ export default function Cozykawaii() {
             <h3 style={{ margin: "0 0 8px 0", color: "#4b3b2a", fontSize: "1.2rem", fontFamily: "'Nunito', sans-serif", fontWeight: 800 }}>Are you sure?</h3>
             <p style={{ margin: "0 0 16px 0", color: "#6b5b4a", lineHeight: "1.4", fontSize: "0.88rem", fontFamily: "'Nunito', sans-serif" }}>
               {calendarShared
-                ? "Everything on this desk will be erased."
-                : "Everything including your reminders, To Do List, and Calendar will all be erased."}
+                ? "This clears everything on this desk."
+                : "This clears your whole desk: stickers, notes, to-do list and calendar."}
             </p>
             {calendarShared && (
               <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", cursor: "pointer", fontSize: "0.85rem", color: "#8b7b6a", fontFamily: "'Nunito', sans-serif", marginBottom: "14px" }}>
@@ -747,7 +745,7 @@ export default function Cozykawaii() {
                   onChange={e => setClearAlsoCalendar(e.target.checked)}
                   style={{ width: "15px", height: "15px", cursor: "pointer" }}
                 />
-                Also erase shared calendar events (used in all themes)
+                Also erase the calendar you share across worlds
               </label>
             )}
             <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
@@ -755,7 +753,7 @@ export default function Cozykawaii() {
                 onClick={() => { soundManager.play('sfx_clear_screen'); desk.clearDesk({ clearCalendar: !calendarShared || clearAlsoCalendar }); setClearAlsoCalendar(false); setShowClearConfirm(false); setActiveMenu(null); }}
                 style={{ padding: "9px 20px", borderRadius: "10px", border: "none", background: "#ff7675", color: "white", fontWeight: "bold", cursor: "pointer", fontFamily: "'Nunito', sans-serif", fontSize: "0.9rem" }}
               >
-                Proceed
+                Yes, clear it
               </button>
               <button
                 onClick={() => { setClearAlsoCalendar(false); setShowClearConfirm(false); }}
@@ -1024,6 +1022,11 @@ export default function Cozykawaii() {
 
       {/* ── Mugzy the mascot ── */}
       <Mugzy />
+
+      {/* ── First-visit tour (hand + bubble) ── */}
+      {touring && (
+        <FirstTour desk={desk} themeName={themeName} sidebarVisible={sidebarVisible} showSidebar={showSidebar} clearSelection={clearSelection} />
+      )}
 
       {/* ── Layer context menu ── */}
       {contextMenu && (

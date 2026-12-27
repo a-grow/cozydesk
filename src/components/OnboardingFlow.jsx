@@ -3,7 +3,12 @@ import { useTheme } from '../themes/ThemeContext.jsx';
 import { recordTermsAgreement } from '../utils/onboardingState.js';
 import { getThemeConfig, WORLDS as ALL_WORLDS } from '../themes/themeRegistry';
 import { isPaidWorld } from '../utils/licenseManager';
+import { setStarterDesk } from '../utils/starterDesk';
+import { startTour } from '../utils/tourState';
+import { count, setCounts } from '../utils/visitCounter';
 import cozydeskLogo from '../assets/cozydesk-logo.png';
+import starterKawaii from '../assets/onboarding/starter-cozykawaii.webp';
+import starterLofi from '../assets/onboarding/starter-lofi.webp';
 
 // The worlds shown on the pick-your-world screen (from the world.js files, in gallery order).
 // Card image = each theme's existing background. To swap in styled hero shots
@@ -14,8 +19,12 @@ const WORLDS = ALL_WORLDS
   .map((w) => ({ key: w.key, label: w.config.name }))
   .filter((w) => !isPaidWorld(w.key));
 
+// Pictures of the decorated starter desks (see utils/starterDesk.js).
+const STARTER_PICTURES = { cozykawaii: starterKawaii, lofi: starterLofi };
+
 // Pull a displayable background image URL out of a theme's config.
 function worldImage(themeKey) {
+  if (STARTER_PICTURES[themeKey]) return STARTER_PICTURES[themeKey];
   try {
     const cfg = getThemeConfig(themeKey);
     const bg = cfg && cfg.background ? cfg.background : '';
@@ -41,6 +50,19 @@ const primaryBtn = (enabled) => ({
   boxShadow: enabled ? '0 6px 18px rgba(0,0,0,0.25)' : 'none',
   transition: 'background 0.2s, box-shadow 0.2s',
 });
+
+// The other choice: same size as the main button, white with a pink outline.
+const secondaryBtn = (enabled) => ({
+  ...primaryBtn(enabled),
+  padding: '14px 16px',
+  color: enabled ? '#8a4f79' : 'rgba(110,90,105,0.6)',
+  background: enabled ? '#fff' : 'rgba(255,255,255,0.5)',
+  boxShadow: enabled
+    ? 'inset 0 0 0 3px #c98bb9, 0 6px 18px rgba(0,0,0,0.15)'
+    : 'inset 0 0 0 3px rgba(150,130,145,0.35)',
+});
+
+const btnNote = { display: 'block', fontSize: '14px', fontWeight: 600, marginTop: '3px' };
 
 // Outer shell holds the blurred world backdrop + the frosted card on top.
 const shell = {
@@ -128,9 +150,16 @@ export default function OnboardingFlow({ isExistingUser, onFinish }) {
   const backdropWorld =
     chosenWorld || (isExistingUser ? themeName : 'cozykawaii');
 
-  const finish = () => {
-    if (!isExistingUser && chosenWorld) {
-      setThemeDirect(chosenWorld);
+  const worldLabel = (WORLDS.find((w) => w.key === chosenWorld) || {}).label || '';
+
+  const finish = (withStarter = true) => {
+    if (!isExistingUser) {
+      setStarterDesk(withStarter); // first-timers only; people with desks never get this flag
+      if (chosenWorld) setThemeDirect(chosenWorld);
+      setCounts(true); // new visitors only, told on this screen; off switch in Settings
+      count(`app-tried-${chosenWorld}`, `App: tried ${worldLabel}`);
+      count(withStarter ? 'app-start-decorated' : 'app-start-empty', withStarter ? 'App: started with a decorated desk' : 'App: started with an empty desk');
+      startTour(); // the short "Drag me!" tour, first-timers only
     }
     recordTermsAgreement();
     onFinish();
@@ -171,7 +200,7 @@ export default function OnboardingFlow({ isExistingUser, onFinish }) {
             Pick your world
           </h2>
           <p style={{ fontSize: '17px', margin: '0 0 28px', color: '#6b5763' }}>
-            This is just your starting desk — you can switch worlds anytime.
+            You can switch worlds anytime, and change everything on your desk.
           </p>
           {/* END COPY */}
           <div style={{
@@ -194,7 +223,7 @@ export default function OnboardingFlow({ isExistingUser, onFinish }) {
                     overflow: 'hidden',
                     cursor: 'pointer',
                     padding: 0,
-                    height: '150px',
+                    height: '220px',
                     background: '#eee',
                     boxShadow: selected
                       ? '0 8px 22px rgba(201,139,185,0.55)'
@@ -241,51 +270,20 @@ export default function OnboardingFlow({ isExistingUser, onFinish }) {
   }
 
   // ---------- GATE (terms + local-save warning) ----------
-  const worldLabel = (WORLDS.find((w) => w.key === chosenWorld) || {}).label || '';
 
   return (
     <div style={shell}>
       <Backdrop activeWorld={backdropWorld} />
       <div style={card}>
-        {/* COPY — edit anytime */}
-        {isExistingUser ? (
-          <>
-            <h2 style={{ fontSize: '28px', margin: '0 0 10px', fontWeight: 800 }}>
-              Welcome back
-            </h2>
-            <p style={{ fontSize: '17px', lineHeight: 1.5, margin: '0 0 24px', color: '#6b5763' }}>
-              Your desks are exactly where you left them — this is just a quick,
-              one-time agreement before you continue.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 style={{ fontSize: '28px', margin: '0 0 10px', fontWeight: 800 }}>
-              One last thing
-            </h2>
-            <p style={{ fontSize: '17px', lineHeight: 1.5, margin: '0 0 24px', color: '#6b5763' }}>
-              Before you step into your world, a couple of things to know.
-            </p>
-          </>
-        )}
-
-        <div style={{
-          textAlign: 'left',
-          background: 'rgba(250,245,249,0.85)',
-          borderRadius: '14px',
-          padding: '18px 20px',
-          margin: '0 0 22px',
-          fontSize: '15px',
-          lineHeight: 1.55,
-          color: '#5a4a53',
-        }}>
-          <p style={{ margin: 0 }}>
-            <strong>Your desks are saved on this device only.</strong> CozyDesk keeps
-            everything in your browser — nothing is uploaded to a server. Clearing your
-            browser's site data will erase your desks, so use the backup option in the
-            sidebar to keep a copy safe.
-          </p>
-        </div>
+        {/* COPY: edit anytime */}
+        <h2 style={{ fontSize: '28px', margin: '0 0 10px', fontWeight: 800 }}>
+          {isExistingUser ? 'Welcome back' : 'Almost there!'}
+        </h2>
+        <p style={{ fontSize: '17px', lineHeight: 1.55, margin: '0 auto 26px', maxWidth: '430px', color: '#5a4a53' }}>
+          {isExistingUser
+            ? 'Your desks are right where you left them. We just need a quick OK before you continue.'
+            : 'Your desk saves by itself, on this device only. Nothing you make is uploaded.'}
+        </p>
 
         <label style={{
           display: 'flex',
@@ -293,7 +291,7 @@ export default function OnboardingFlow({ isExistingUser, onFinish }) {
           justifyContent: 'center',
           gap: '10px',
           fontSize: '16px',
-          margin: '0 0 14px',
+          margin: '0 0 24px',
           cursor: 'pointer',
         }}>
           <input
@@ -315,24 +313,39 @@ export default function OnboardingFlow({ isExistingUser, onFinish }) {
           </span>
         </label>
 
-        <p style={{ fontSize: '13px', color: '#8a7883', margin: '0 0 26px', lineHeight: 1.5 }}>
-          The hundreds of pieces of artwork in CozyDesk were created with AI tools. Each one
-          was reviewed by hand — kept when it was right, and edited and finished in Procreate
-          when it needed work.
-        </p>
         {/* END COPY */}
 
-        <button
-          style={primaryBtn(agreed)}
-          disabled={!agreed}
-          onClick={finish}
-        >
-          {isExistingUser
-            ? 'Continue to my desk'
-            : worldLabel
-              ? `Enter ${worldLabel}`
-              : 'Enter'}
-        </button>
+        {isExistingUser ? (
+          <button style={primaryBtn(agreed)} disabled={!agreed} onClick={() => finish(true)}>
+            Continue to my desk
+          </button>
+        ) : (
+          <div>
+            {/* Same world either way: the first button starts decorated, the second starts empty. */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
+              <button
+                style={{ ...primaryBtn(agreed), padding: '14px 16px' }}
+                disabled={!agreed}
+                onClick={() => finish(true)}
+              >
+                Start with a decorated desk
+                <span style={btnNote}>Ready to use, move anything</span>
+              </button>
+              <button
+                style={secondaryBtn(agreed)}
+                disabled={!agreed}
+                onClick={() => finish(false)}
+              >
+                Start with an empty desk
+                <span style={btnNote}>Same world, decorate it yourself</span>
+              </button>
+            </div>
+            <p style={{ fontSize: '14px', color: '#6b5763', margin: '18px 0 0', lineHeight: 1.45 }}>
+              We count simple things, like which world people try. No names, no cookies.
+              You can turn it off in Settings.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

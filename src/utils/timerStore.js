@@ -28,22 +28,29 @@ function syncFocus() {
   setFocusActive(state.isRunning && state.mode === 'work');
 }
 
+// The finish time on the real clock. Browsers slow down hidden tabs (as little as one tick a minute),
+// so time left is always worked out from this, never by counting ticks.
+let endsAt = 0;
+
+function tick() {
+  if (!intervalId) return;
+  const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+  if (left === state.timeLeft) return;
+  state.timeLeft = left;
+  if (left === 0) {
+    state.isRunning = false;
+    state.isComplete = true;
+    stopInterval();
+    soundManager.play('sfx_timer_end');
+    syncFocus();
+  }
+  emit();
+}
+
 function startInterval() {
   if (intervalId) return;
-  intervalId = setInterval(() => {
-    if (state.timeLeft <= 1) {
-      state.timeLeft = 0;
-      state.isRunning = false;
-      state.isComplete = true;
-      stopInterval();
-      soundManager.play('sfx_timer_end');
-      syncFocus();
-      emit();
-      return;
-    }
-    state.timeLeft -= 1;
-    emit();
-  }, 1000);
+  endsAt = Date.now() + state.timeLeft * 1000;
+  intervalId = setInterval(tick, 1000);
 }
 
 function stopInterval() {
@@ -52,6 +59,11 @@ function stopInterval() {
     intervalId = null;
   }
 }
+
+// Back on the tab: show the right time straight away.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) tick();
+});
 
 export const timerStore = {
   subscribe(fn) {
