@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { isTouchOnly } from '../utils/deskView';
 import {
   availableThemeNames,
   getThemeConfig,
@@ -24,14 +25,16 @@ const ThemeContext = createContext({
 
 export const ThemeProvider = ({ children }) => {
   const [themeName, setThemeName] = useState(() => {
+    let first = 'cozykawaii';
     try {
       const saved = localStorage.getItem('cozydesk_active_theme');
+      if (!saved && isTouchOnly()) first = 'lofi'; // brand new on a phone: the same world as cozydesk.app and the videos
       const validName = saved && (THEME_CONFIGS[saved] || availableThemeNames.includes(saved));
       // If the saved world is a locked paid world (e.g. unlock cache cleared or refunded),
       // don't restore into it — fall back to a free world.
       if (validName && !(isPaidWorld(saved) && !isWorldUnlocked(saved))) return saved;
     } catch (_) {}
-    return 'cozykawaii';
+    return first;
   });
 
   // { targetTheme, snapshot, confirmed } — set when a switch is intercepted

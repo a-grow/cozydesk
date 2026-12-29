@@ -12,6 +12,7 @@ import TalkBox from './TalkBox';
 // He tells, he never orders (Andy 12-29). One way to go on at a time: the button in his box, OR the thing the hand
 // points at (then the box has no button). Never both.
 //   if      only for a decorated / empty desk
+//   phone   other words on a phone
 //   button  the words on the button, "Next" when left out
 //   act     'greenhouse' opens it, 'desk' goes back: the bright thing itself must be pressed
 //   hand    the words at the hand, after "Click" or "Tap"
@@ -30,13 +31,13 @@ const END_LATER = { ...END, needs: 'no first plant' };
 const LINES = {
   hello: [
     { pose: 'talk', text: "Oh, hello! I'm *Mugzy*. Welcome to your new desk!" },
-    { pose: 'talk', text: 'You can *drag* everything on your desk. Stickers, notes, music and sounds live in *these buttons*.', point: TOOLS, if: 'decorated' },
-    { pose: 'talk', text: 'This desk is all yours to fill! Stickers, notes, music and sounds live in *these buttons*, and you can *drag* everything around.', point: TOOLS, if: 'empty' },
+    { pose: 'talk', text: 'You can *drag* everything on your desk. Stickers, notes, music and sounds live in *these buttons*.', phone: '*Swipe* to look around. *Tap* a thing first, then drag it. Stickers, notes and sounds live in *these buttons*.', point: TOOLS, if: 'decorated' },
+    { pose: 'talk', text: 'This desk is all yours to fill! Stickers, notes, music and sounds live in *these buttons*, and you can *drag* everything around.', phone: 'This desk is all yours to fill! Stickers, notes and sounds live in *these buttons*. *Tap* a thing first, then drag it.', point: TOOLS, if: 'empty' },
     START, START_ONLY, ...GREENHOUSE, END_FIRST, END_LATER,
   ],
   help: [
     { pose: 'talk', text: 'Stickers, notes, music, sounds and your saved desks all live in *these buttons*.', point: TOOLS },
-    { pose: 'sparkle', text: 'You can *drag* everything on your desk. A sticker you press can also turn and change its size.' },
+    { pose: 'sparkle', text: 'You can *drag* everything on your desk. A sticker you press can also turn and change its size.', phone: 'To move something, *tap it first*, then drag. You can also turn it and change its size.' },
     START, START_ONLY, ...GREENHOUSE, END_FIRST, END_LATER,
   ],
   news: [
@@ -64,7 +65,7 @@ export default function Story({ touring, phone, isNew, empty, setBusy, greenhous
 
   const { shown: plant, first } = useGarden();
   // Chosen once, when he starts to talk. The plant is switched off in Settings: he doesn't talk about it.
-  const lines = useMemo(() => LINES[scene]?.filter((l) => (!l.needs || [plant ? 'plant' : 'no plant', plant && first ? 'first plant' : 'no first plant'].includes(l.needs)) && (!l.if || l.if === (empty ? 'empty' : 'decorated'))), [scene]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lines = useMemo(() => LINES[scene]?.filter((l) => (!l.needs || [plant ? 'plant' : 'no plant', plant && first ? 'first plant' : 'no first plant'].includes(l.needs)) && (!l.if || l.if === (empty ? 'empty' : 'decorated'))).map((l) => (phone && l.phone ? { ...l, text: l.phone } : l)), [scene]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!scene) return null;
   const close = (end) => () => { onGreenhouse(false); end(); setScene(null); };
   const done = { hello: close(finishTour), help: close(endTour), news: close(markNewsSeen) }[scene];

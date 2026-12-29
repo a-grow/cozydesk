@@ -173,12 +173,40 @@ body { height: 100dvh; }
 .cd-sheet .cd-tool span { font-size: 11.5px; }
 .cd-phone .cd-panel { left: 8px; right: 8px; width: auto; max-width: 560px; margin: 0 auto; top: auto; bottom: calc(214px + var(--cd-safe-bottom)); max-height: min(46%, 420px); }
 .cd-phone .cd-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+/* The little tab on the edge puts the panel away, so the desk gets bigger. Only the time and the button stay. */
+.cd-shell button.cd-fold { position: absolute; z-index: 2; top: -29px; left: 50%; width: 104px; height: 46px; margin-left: -52px; border-radius: 0; display: flex; justify-content: center; align-items: flex-start; }
+.cd-fold span { display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; width: 92px; height: 31px; padding-top: 3px; border-radius: 16px 16px 0 0; background: var(--cd-bg); box-shadow: 0 -5px 10px rgba(20, 10, 20, 0.2); font-size: 14px; font-weight: 800; }
+.cd-fold i { flex: none; width: 8px; height: 8px; margin-top: -4px; border: solid currentColor; border-width: 0 3px 3px 0; border-radius: 1px; transform: rotate(45deg); }
+.cd-low .cd-fold i { margin-top: 5px; transform: rotate(-135deg); }
+.cd-phone .cd-low { height: calc(66px + var(--cd-safe-bottom)); padding: 8px 14px calc(8px + var(--cd-safe-bottom)); border-radius: 24px 24px 0 0; justify-content: center; }
+.cd-phone .cd-selected { gap: 6px; }
+.cd-shell .cd-selected button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 52px; border-radius: 16px; font-size: 12.5px; line-height: 1.15; }
+.cd-shell.cd-phone .cd-selected button { min-width: 0; flex: 1 1 0; padding: 0 4px; }
+.cd-shell.cd-phone .cd-low .cd-selected button { height: 48px; }
+.cd-shell.cd-side .cd-low .cd-selected button { width: 62px; }
+.cd-shell.cd-side .cd-sheet:not(.cd-low) .cd-selected button { flex: 1 1 30%; height: 48px; }
+.cd-focus-sheet .cd-time svg, .cd-focus-low .cd-time svg { margin-left: 7px; vertical-align: -0.02em; color: var(--cd-soft); } /* a pencil: change the time */
+.cd-focus-low { position: relative; gap: 8px !important; }
+.cd-shell .cd-focus-low button.cd-time { font-size: 28px; padding: 8px 6px; margin-right: auto; }
+.cd-shell .cd-focus-low button.cd-start { height: 46px; padding: 0 22px; font-size: 17px; }
+.cd-focus-low .cd-say { position: absolute; width: 1px; min-width: 0; height: 1px; overflow: hidden; clip-path: inset(50%); } /* only read aloud */
+.cd-focus-low .cd-lengths { top: auto; bottom: calc(100% + 34px); max-height: calc(100dvh - 130px); }
 .cd-side .cd-sheet { left: auto; top: 0; width: 252px; height: auto; border-radius: 24px 0 0 24px; padding: 14px 12px; }
 .cd-side .cd-sheet nav { grid-template-columns: repeat(3, 1fr); }
 .cd-side .cd-focus-sheet .cd-say strong { font-size: 16px; }
 .cd-side .cd-focus-sheet .cd-say > span { font-size: 13px; }
 .cd-side .cd-panel { right: 260px; left: 8px; bottom: 8px; top: 8px; max-height: none; max-width: 420px; }
 .cd-side .cd-selected { flex-wrap: wrap; }
+.cd-side .cd-sheet .cd-lengths { position: fixed; top: 8px; bottom: 8px; right: 262px; left: auto; max-height: none; } /* above the panel it was off the screen */
+/* Held sideways the tab sits on the left of the panel. Put away, a small pill stays in the corner. */
+.cd-side button.cd-fold { left: -46px; top: 50%; width: 56px; height: 64px; margin: -32px 0 0; align-items: center; justify-content: flex-start; }
+.cd-side .cd-fold span { flex-direction: column; gap: 5px; width: 48px; height: 56px; padding: 0; border-radius: 16px 0 0 16px; font-size: 13px; box-shadow: -5px 0 10px rgba(20, 10, 20, 0.2); }
+.cd-side .cd-fold i, .cd-side .cd-low .cd-fold i { margin: 0; transform: rotate(-45deg); }
+.cd-side .cd-low .cd-fold i { transform: rotate(135deg); }
+.cd-side .cd-low { top: 8px; right: max(8px, env(safe-area-inset-right, 0px)); bottom: auto; width: auto; height: 58px; padding: 6px 8px 6px 10px; border-radius: 0 29px 29px 0; }
+.cd-side .cd-low .cd-selected { flex-wrap: nowrap; }
+.cd-side .cd-low .cd-lengths { top: 74px; right: 8px; }
+.cd-side .cd-low + .cd-panel { right: auto; }
 
 body.cozy-talking .mugzy-corner { opacity: 0; }
 
@@ -213,6 +241,11 @@ body.cozy-talking .mugzy-corner { opacity: 0; }
 .cd-touch .delete-btn, .cd-touch .flip-handle { display: none !important; } /* Delete is in the row of buttons */
 .cd-touch .rotate-handle { width: calc(32px * var(--cd-k)) !important; height: calc(32px * var(--cd-k)) !important; top: calc(-42px * var(--cd-k)) !important; font-size: calc(18px * var(--cd-k)) !important; touch-action: none; color: #4b3b2a; }
 .cd-touch .sticker-corner-handle { width: calc(26px * var(--cd-k)) !important; height: calc(26px * var(--cd-k)) !important; touch-action: none; }
+/* They sit just outside the corners, or a small sticker is all handles and no place to drag it. */
+.cd-touch .c-tl { translate: calc(-14px * var(--cd-k)) calc(-14px * var(--cd-k)); }
+.cd-touch .c-tr { translate: calc(14px * var(--cd-k)) calc(-14px * var(--cd-k)); }
+.cd-touch .c-bl { translate: calc(-14px * var(--cd-k)) calc(14px * var(--cd-k)); }
+.cd-touch .c-br { translate: calc(14px * var(--cd-k)) calc(14px * var(--cd-k)); }
 
 @media (max-width: 960px) { .cd-shell .cd-focus-bar { left: 14px; transform: none; } }
 @media (max-width: 760px) { .cd-focus-bar .cd-say { display: none; } }

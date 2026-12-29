@@ -1,5 +1,5 @@
 // The desk for ALL worlds (the file name is old). The buttons around it live in components/shell/.
-import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 import Sticker from "../components/Sticker";
 import StickyNote from "../components/StickyNote";
 import ReminderPaper from "../components/ReminderPaper";
@@ -27,7 +27,9 @@ import { ambienceManager } from '../utils/ambienceManager';
 import FoodGenerator from '../components/FoodGenerator';
 import { healStickerSrc, healNoteSrc } from '../utils/assetHeal';
 import { phoneArt, forScreen } from '../utils/lightArt';
-import { DeskView, useDeskLayout } from '../utils/deskView';
+import { DeskView, isTouchOnly, useDeskLayout } from '../utils/deskView';
+import '../utils/stayAwake';
+import { timerStore } from '../utils/timerStore';
 import audioManager from '../utils/audioManager';
 import Plant from '../components/garden/Plant';
 import { findSpot } from '../utils/findSpot';
@@ -43,11 +45,25 @@ export default function Cozykawaii() {
   const { theme, themeName, themeStickers, carryOverPending, resolveCarryOver, clearCarryOver, setTheme: rawSetTheme } = useTheme();
 
   // How the desk fits this screen (utils/deskView.js). On a computer this is simply the window size.
-  const layout = useDeskLayout();
+  const [folded, setFolded] = useState(false); // a phone: the panel at the bottom is folded down (not saved)
+  const layout = useDeskLayout(folded);
   const dimensions = useMemo(() => ({ width: layout.width, height: layout.height, rail: layout.pan ? 0 : undefined }), [layout.width, layout.height, layout.pan]);
   const view = useMemo(() => ({ touch: layout.touch, scale: layout.scale }), [layout.touch, layout.scale]);
   const viewRef = useRef(null);   // the part of the screen that shows the desk
   const deskRef = useRef(null);   // the desk itself
+
+  // Folding the panel makes the desk bigger or smaller. Keep looking at the same spot.
+  const middleRef = useRef(null);
+  const fold = (on) => {
+    const v = viewRef.current;
+    if (v) middleRef.current = (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth;
+    setFolded(on);
+  };
+  useLayoutEffect(() => {
+    const v = viewRef.current;
+    if (v && middleRef.current !== null) v.scrollLeft = middleRef.current * v.scrollWidth - v.clientWidth / 2;
+    middleRef.current = null;
+  }, [layout.scale]);
 
   // The songs follow the world (this used to live inside the sidebar's music player).
   useEffect(() => { audioManager.switchTheme(themeName); }, [themeName]);
@@ -74,7 +90,9 @@ export default function Cozykawaii() {
   // First sticker clicked after the tour: Mugzy explains the little handles (once, ever).
   useEffect(() => {
     if (selectedId?.type !== 'sticker' || !takeHandlesTip()) return;
-    setTimeout(() => mugzySay("See the little dots? Pull a corner to resize, use the top one to spin, and the arrows to flip."), 500);
+    const words = isTouchOnly() ? "Drag it anywhere you like! Pull a corner to resize, or use the top dot to spin." // a finger gets no flip arrows
+      : "See the little dots? Pull a corner to resize, use the top one to spin, and the arrows to flip.";
+    setTimeout(() => mugzySay(words), 500);
   }, [selectedId]);
 
   // Keep the button icon in sync with the browser's real fullscreen state.
@@ -174,10 +192,24 @@ export default function Cozykawaii() {
     setTimeout(() => setMovingIn(false), 1900);
   };
 
+  const addedAt = useRef(0);
   const addToDesk = (data) => {
     const v = viewRef.current;
+    if (layout.pan) { // the open panel would cover the new thing: put it away, and the thing is ready to be dragged
+      addedAt.current = Date.now();
+      setPanel(null);
+    }
     desk.handleDeskAdd(data, layout.pan && v ? (v.scrollLeft + v.clientWidth / 2) / (layout.width * layout.scale) - 0.055 : undefined);
   };
+  useEffect(() => {
+    if (!addedAt.current) return;
+    const lists = { sticker: desk.stickers, note: desk.notes, paper: desk.papers, calendar: desk.calendars, clock: desk.clocks };
+    for (const [type, list] of Object.entries(lists)) {
+      const item = list.find((i) => i.id >= addedAt.current);
+      if (item) { setSelectedId({ type, id: item.id }); break; }
+    }
+    addedAt.current = 0;
+  }, [desk.stickers, desk.notes, desk.papers, desk.calendars, desk.clocks]);
 
   // The greenhouse, and putting a plant from it on this desk.
   const [greenhouse, setGreenhouse] = useState(false);
@@ -190,6 +222,24 @@ export default function Cozykawaii() {
     const v = viewRef.current; // a phone slides to where it stands
     if (layout.pan && v) setTimeout(() => v.scrollTo({ left: (spot.x + spot.w / 2) * layout.width * layout.scale - v.clientWidth / 2, behavior: 'smooth' }), 250);
   };
+
+  // Held upright a phone shows a part of the desk. Right after the tour Mugzy tells how to see all of it. Phones only, not tablets.
+  const toured = useRef(touring);
+  const sidewaysTip = useRef(false);
+  useEffect(() => {
+    const done = toured.current && !touring;
+    toured.current = touring;
+    if (!done || !layout.pan || layout.side || Math.min(window.innerWidth, window.innerHeight) >= 600) return;
+    const t = setTimeout(() => {
+      if (timerStore.getState().isRunning) return;
+      sidewaysTip.current = true;
+      mugzySay('Psst! Turn your phone sideways to see your whole desk.', 'wave');
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [touring]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // they turned it: no need to keep saying it
+    if (layout.side && sidewaysTip.current) { sidewaysTip.current = false; mugzySay(null); }
+  }, [layout.side]);
 
   // A phone shows a part of the desk. Start in the middle, with a small slide so people see there is more.
   useEffect(() => {
@@ -410,6 +460,14 @@ export default function Cozykawaii() {
       desk.clocks, desk.remindersVisible, desk.remindersLayer, desk.applyNormalizedLayers,
       desk.attachSticker, desk.detachSticker, desk.attachNote, desk.detachNote, desk.updateNote]);
 
+  // The first time in a visit Mugzy says what "In front" and "Behind" just did (only a touch screen has these buttons).
+  const layersTold = useRef({});
+  const explainLayer = (action) => {
+    if (layersTold.current[action]) return;
+    layersTold.current[action] = true;
+    mugzySay(action === 'bringToFront' ? 'Now it sits on top of everything else.' : 'Now it sits behind everything else. Tap "In front" to bring it back.');
+  };
+
   // The row of buttons for a selected thing on a touch screen.
   const selectedTarget = selectedId && (selectedId.type === 'reminders' ? null : { itemType: selectedId.type, itemId: selectedId.id });
   const deleteSelected = () => {
@@ -463,10 +521,11 @@ export default function Cozykawaii() {
         setCalendarShared={setCalendarShared}
         onClear={() => setShowClearConfirm(true)}
         selected={selectedTarget}
-        onLayer={(action) => handleLayerAction(action, selectedTarget)}
+        onLayer={(action) => { handleLayerAction(action, selectedTarget); explainLayer(action); }}
         onDeleteSelected={deleteSelected}
         clearSelection={clearSelection}
         onGreenhouse={openGreenhouse}
+        onFold={fold}
       />
 
       {/* ── One small card at a time: Safari warning, backup reminder or fullscreen tip ── */}
@@ -643,13 +702,14 @@ export default function Cozykawaii() {
 
       {/* ══ The desk itself ══ */}
       <div ref={viewRef} className={layout.pan ? 'cd-view cd-pan' : 'cd-view'} style={layout.pan ? { width: layout.areaW, height: layout.areaH } : undefined}>
-      <div style={layout.pan ? { width: layout.width * layout.scale, height: layout.areaH, overflow: 'hidden' } : { height: '100%' }}>
+      <div style={layout.pan ? { width: layout.room * layout.scale, height: layout.areaH, overflow: 'hidden' } : { height: '100%' }}>
       <div
         ref={deskRef}
         className={movingIn ? 'cd-desk cd-moving-in' : 'cd-desk'}
         style={{
           ...getDesktopBackground(),
-          width: layout.width, height: layout.height,
+          width: layout.room || layout.width, height: layout.height,
+          ...(layout.room > layout.width ? { backgroundPosition: '50% 70%' } : null), // the edge of the table stays where it was
           transform: layout.scale === 1 ? undefined : `scale(${layout.scale})`,
           filter: focusActive ? "brightness(1.03) saturate(1.08)" : "none",
           transition: "filter 1.4s ease-in-out",
@@ -906,10 +966,10 @@ export default function Cozykawaii() {
       {/* ══ End of the desk ══ */}
 
       {/* ── Mugzy the mascot ── */}
-      <Mugzy phone={layout.pan} bottom={layout.pan && !layout.side ? window.innerHeight - layout.areaH + 32 : 14} right={layout.side ? 258 : layout.pan ? 8 : 20} />
+      <Mugzy phone={layout.pan} bottom={layout.pan && !layout.side ? window.innerHeight - layout.areaH + 32 : 14} right={layout.side ? (layout.low ? 20 : 258) : layout.pan ? 8 : 20} />
 
       {/* ── The plant that grows while you focus, and its greenhouse ── */}
-      <Plant phone={layout.pan} bottom={layout.pan && !layout.side ? window.innerHeight - layout.areaH + 32 : 14} right={layout.side ? 258 : layout.pan ? 8 : 20} onOpen={openGreenhouse} />
+      <Plant phone={layout.pan} bottom={layout.pan && !layout.side ? window.innerHeight - layout.areaH + 32 : 14} right={layout.side ? (layout.low ? 20 : 258) : layout.pan ? 8 : 20} onOpen={openGreenhouse} />
       {greenhouse && <Suspense fallback={null}><Greenhouse onPlace={placePlant} onClose={() => setGreenhouse(false)} /></Suspense>}
 
       {/* ── Mugzy's talking box ── */}
@@ -921,7 +981,7 @@ export default function Cozykawaii() {
         onGreenhouse={setGreenhouse}
         phone={layout.pan}
         isNew={isNew}
-        setBusy={(on) => { setTalking(on); if (on) { setPanel(null); setSelectedId(null); } }}
+        setBusy={(on) => { setTalking(on); if (on) { setPanel(null); setSelectedId(null); setFolded(false); } }}
       />}
 
       {/* ── Layer context menu ── */}

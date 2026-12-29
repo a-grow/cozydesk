@@ -33,8 +33,10 @@ export default function DeskCards({ touring, itemCount, goFullscreen }) {
     const start = Date.now();
     const t = setInterval(() => {
       if (shown) return clearInterval(t);
+      const timer = timerStore.getState();
+      if (touch && (timer.isRunning || timer.isComplete)) return; // a phone is small: never over a session or its new plant
       const secs = (Date.now() - start) / 1000;
-      if (secs > 20 && inSafariTab() && !seen('safari')) return show('safari');
+      if (secs > (touch ? 60 : 20) && inSafariTab() && !seen('safari')) return show('safari');
       if (secs < 45 || timerStore.getState().isRunning) return;
       if (backupDue(count.current)) return show('backup');
       if (!touch && !seen('fullscreen') && !document.fullscreenElement) show('fullscreen');

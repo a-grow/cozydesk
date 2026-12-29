@@ -52,7 +52,7 @@ const Round = ({ icon, label, ...rest }) => (
 export default function DeskShell({
   layout, desk, stickers, panel, setPanel, onAdd, onSetTheme,
   isFullscreen, toggleFullscreen, calendarShared, setCalendarShared, onClear,
-  selected, onLayer, onDeleteSelected, clearSelection, onGreenhouse,
+  selected, onLayer, onDeleteSelected, clearSelection, onGreenhouse, onFold,
 }) {
   const { themeName, theme } = useTheme();
   const [modal, setModal] = useState(null);          // 'worlds' | 'desks' | 'save'
@@ -110,10 +110,11 @@ export default function DeskShell({
   // With a finger there is no right-click, so a selected thing gets its own row of buttons.
   const selection = layout.touch && selected && (
     <div className="cd-selected cd-ui" role="toolbar" aria-label="Selected thing">
-      <button onClick={() => onLayer('bringToFront')}>To front</button>
-      <button onClick={() => onLayer('sendToBack')}>To back</button>
-      <button className="cd-danger" onClick={onDeleteSelected}>Delete</button>
-      <button className="cd-done" onClick={clearSelection}>Done</button>
+      <button onClick={() => onLayer('bringToFront')}><Icon name="inFront" size={19} />In front</button>
+      <button onClick={() => onLayer('sendToBack')}><Icon name="behind" size={19} />Behind</button>
+      {selected.itemType === 'sticker' && <button onClick={() => window.dispatchEvent(new Event('cozydesk-flip'))}><Icon name="flip" size={19} />Flip</button>}
+      <button className="cd-danger" onClick={onDeleteSelected}><Icon name="trash" size={19} />Delete</button>
+      <button className="cd-done" onClick={clearSelection}><Icon name="check" size={19} />Done</button>
     </div>
   );
 
@@ -126,9 +127,13 @@ export default function DeskShell({
     >
       {phone ? (
         <>
-          <div className="cd-sheet">
-            <FocusBar kind="sheet" />
-            {selection || <nav aria-label="Desk tools">{tools}{<Tool name="settings" label="Settings" active={panel === 'settings'} onClick={() => open('settings')} />}</nav>}
+          <div className={layout.low ? 'cd-sheet cd-low' : 'cd-sheet'}>
+            {(
+              <button type="button" className="cd-fold" aria-expanded={!layout.low} aria-label={layout.low ? 'Show the timer and buttons' : 'Hide the timer and buttons'}
+                onClick={() => { soundManager.play('sfx_click_button'); setPanel(null); onFold(!layout.low); }}><span aria-hidden="true"><i />{layout.low ? 'Show' : 'Hide'}</span></button>
+            )}
+            {layout.low ? selection || <FocusBar kind="low" /> : <FocusBar kind="sheet" />}
+            {layout.low ? null : selection || <nav aria-label="Desk tools">{tools}{<Tool name="settings" label="Settings" active={panel === 'settings'} onClick={() => open('settings')} />}</nav>}
           </div>
           {panelBox}
         </>

@@ -200,10 +200,10 @@ const ReminderPaper = ({
         topRight: true, bottomRight: true, bottomLeft: true, topLeft: true
       } : false}
       resizeHandleClasses={{
-        topLeft: "sticker-corner-handle nwse",
-        topRight: "sticker-corner-handle nesw",
-        bottomLeft: "sticker-corner-handle nesw",
-        bottomRight: "sticker-corner-handle nwse",
+        topLeft: "sticker-corner-handle nwse c-tl",
+        topRight: "sticker-corner-handle nesw c-tr",
+        bottomLeft: "sticker-corner-handle nesw c-bl",
+        bottomRight: "sticker-corner-handle nwse c-br",
       }}
       style={{ zIndex: layer != null ? layer : 5, border: "none", boxShadow: "none" }}
       onClick={(e) => { e.stopPropagation(); onSelect(); }}

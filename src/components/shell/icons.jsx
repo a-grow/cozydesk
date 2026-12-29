@@ -28,6 +28,12 @@ const P = {
   close: <path d="m6 6 12 12M18 6 6 18" />,
   hide: <path d="m14 6-6 6 6 6" />,
   show: <path d="m10 6 6 6-6 6" />,
+  flip: <><path d="M12 4v16" strokeDasharray="1.5 3.6" /><path d="M8.5 7v10L3 17z" fill="currentColor" /><path d="M15.5 7v10L21 17z" /></>,
+  trash: <path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  inFront: <><path d="M14 5.5V4H4v10h1.5" /><rect x="9" y="9" width="11" height="11" rx="2" fill="currentColor" /></>,
+  behind: <><rect x="4" y="4" width="11" height="11" rx="2" /><path d="M19 9.5h1V20H9.5v-1" fill="none" /><path d="M18.5 10v8.5H10" strokeWidth="4" /></>,
+  edit: <path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z" />,
   clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
 };
 export default function Icon({ name, size = 26 }) {

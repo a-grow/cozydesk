@@ -10,6 +10,7 @@ const NEVER_STARTED = () => { try { return !localStorage.getItem('cozydesk_start
 // The one thing that is always on screen: the time and Start Focus.
 //   bar   = the slim bar at the top of a computer or a tablet held sideways
 //   sheet = inside the panel at the bottom of a phone
+//   low   = the same panel, folded down
 export default function FocusBar({ kind = 'bar' }) {
   const timer = useTimer();
   const [open, setOpen] = useState(false);
@@ -24,7 +25,7 @@ export default function FocusBar({ kind = 'bar' }) {
 
   return (
     <div className={`cd-focus cd-focus-${kind} ${timer.focusing ? 'cd-focusing' : ''}`}>
-      <button className="cd-time" onClick={() => setOpen((v) => !v)} title="Time and breaks" aria-expanded={open}>{timer.clock}<i className="cd-more" aria-hidden="true" /></button>
+      <button className="cd-time" onClick={() => setOpen((v) => !v)} title="Time and breaks" aria-expanded={open}>{timer.clock}{kind === 'bar' ? <i className="cd-more" aria-hidden="true" /> : <Icon name="edit" size={19} />}</button>
       <div className="cd-say" role={timer.focusing ? undefined : 'status'}>
         <strong>{timer.title}</strong>
         <span>{timer.text}</span>

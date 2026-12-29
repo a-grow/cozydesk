@@ -75,6 +75,18 @@ const Sticker = ({
     prevFocusRef.current = focusActive;
   }, [focusActive]);
 
+  // A phone has a Flip button in the row at the bottom (DeskShell) instead of the little arrows.
+  const flipRef = React.useRef(null);
+  React.useEffect(() => {
+    flipRef.current = () => { const next = !flippedX; setFlippedX(next); onTransformChange?.({ flippedX: next, flippedY, rotation }); };
+  });
+  React.useEffect(() => {
+    if (!touch || !isSelected || isBackdrop) return;
+    const flip = () => flipRef.current();
+    window.addEventListener('cozydesk-flip', flip);
+    return () => window.removeEventListener('cozydesk-flip', flip);
+  }, [touch, isSelected, isBackdrop]);
+
   // Live rotation, readable at gesture-end. The state variable is frozen inside
   // handleRotate's closure, so onUp must read the latest angle from this ref.
   const rotationRef = React.useRef(initRotation);
@@ -136,10 +148,10 @@ const Sticker = ({
         topRight: true, bottomRight: true, bottomLeft: true, topLeft: true,
       } : false}
       resizeHandleClasses={{
-        topLeft: "sticker-corner-handle nwse",
-        topRight: "sticker-corner-handle nesw",
-        bottomLeft: "sticker-corner-handle nesw",
-        bottomRight: "sticker-corner-handle nwse",
+        topLeft: "sticker-corner-handle nwse c-tl",
+        topRight: "sticker-corner-handle nesw c-tr",
+        bottomLeft: "sticker-corner-handle nesw c-bl",
+        bottomRight: "sticker-corner-handle nwse c-br",
       }}
       style={{ zIndex, border: "none", boxShadow: "none", borderRadius: "8px", ...(interactive ? { cursor: "pointer" } : {}) }}
       onClick={(e) => {
