@@ -10,7 +10,7 @@ import { garden, useGarden } from '../../utils/garden';
 import { useTouch } from '../../utils/deskView';
 import Switch from './Switch';
 import InstallButton from '../InstallButton';
-import logo from '../../assets/cozydesk-logo.png';
+import logo from '../../assets/logo/cozydesk-logo-stacked.webp';
 import pkg from '../../../package.json';
 
 const click = () => soundManager.play('sfx_click_button');
@@ -119,7 +119,7 @@ export function SettingsPanel({ desk, calendarShared, setCalendarShared, onClear
       <InstallButton />
       <button className="cd-row cd-danger" onClick={() => { soundManager.play('sfx_areyousure'); onClear(); }}><span>Clear this desk</span></button>
       <hr />
-      <img className="cd-logo" src={thumbOf(logo)} alt="CozyDesk" />
+      <img className="cd-logo" src={logo} alt="CozyDesk" />
       <p>Version {pkg.version}. The artwork was made with AI tools. Andy picked every piece and fixed some up in Procreate.</p>
       <p><a href={`mailto:cozydesksupport@gmail.com?subject=${encodeURIComponent(`CozyDesk Bug Report (v${pkg.version})`)}&body=${encodeURIComponent(`Tell us what happened:\n\n\nWhat did you expect instead?\n\n\nBrowser (Chrome, Safari, etc.):\n\n\n———\nApp version: ${pkg.version}\n(Please keep this version line so we know which build you're on. Thank you! 🌸)`)}`}>Report a bug</a></p>
     </div>

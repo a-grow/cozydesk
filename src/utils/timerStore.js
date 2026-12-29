@@ -121,7 +121,7 @@ async function tellThem() {
   if (!state.tell || !document.hidden || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   const work = state.mode === 'work';
   const title = work ? 'You did it!' : "Break's over";
-  const options = { body: work ? 'Your focus session is done. Time for a little rest.' : 'Ready for another one?', icon: '/icons/icon-192.png', tag: 'cozydesk-timer' };
+  const options = { body: work ? 'Your focus session is done. Time for a little rest.' : 'Ready for another one?', icon: '/icons/mugzy-192.png', tag: 'cozydesk-timer' };
   try {
     message = new Notification(title, options);
     message.onclick = () => { window.focus(); message?.close(); };

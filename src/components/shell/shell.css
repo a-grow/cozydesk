@@ -148,7 +148,7 @@ body { height: 100dvh; }
 .cd-settings hr { border: 0; border-top: 1px solid var(--cd-line); margin: 8px 0; }
 .cd-settings p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--cd-soft); text-align: center; }
 .cd-settings a { color: inherit; font-weight: 700; text-decoration: underline; }
-.cd-logo { display: block; width: 120px; margin: 10px auto 2px; }
+.cd-logo { display: block; width: 168px; margin: 10px auto 2px; }
 
 /* ── A selected thing, on a touch screen ── */
 .cd-selected { display: flex; gap: 8px; }
