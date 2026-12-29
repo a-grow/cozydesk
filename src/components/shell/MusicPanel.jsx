@@ -36,7 +36,9 @@ function Player() {
       </div>
       <div className="cd-vol">
         <button type="button" aria-label={s.isMuted ? 'Sound on' : 'Mute'} onClick={() => audioManager.toggleMute()}><Icon name={s.isMuted ? 'mute' : 'loud'} size={20} /></button>
-        <Slider label="Music volume" value={s.isMuted ? 0 : s.volume} onChange={(v) => audioManager.setVolume(v)} />
+        {s.canSetVolume
+          ? <Slider label="Music volume" value={s.isMuted ? 0 : s.volume} onChange={(v) => audioManager.setVolume(v)} />
+          : <span className="cd-vol-tip">{s.isMuted ? 'Music is muted' : 'Use the volume buttons on your device'}</span>}
       </div>
       <div className="cd-from" role="radiogroup" aria-label="Which songs">
         {[['world', 'This world'], ['all', 'All my worlds'], ['own', 'My songs']].map(([id, name]) => (

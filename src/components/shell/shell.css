@@ -68,6 +68,7 @@ body { height: 100dvh; }
 .cd-shell .cd-keys button:hover { background: var(--cd-bg); }
 .cd-shell .cd-keys .cd-play, .cd-shell .cd-keys .cd-play:hover { width: 54px; height: 54px; background: #f6b23c; color: #3a2010; }
 .cd-vol { display: flex; align-items: center; gap: 8px; }
+.cd-vol-tip { flex: 1; font-size: 14px; font-weight: 700; color: var(--cd-soft); }
 .cd-shell .cd-vol button { width: 36px; height: 36px; display: grid; place-items: center; flex: none; }
 .cd-slide { flex: 1; min-width: 0; height: 28px; margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; }
 .cd-slide::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #e8982e var(--v), rgba(140, 115, 90, 0.35) var(--v)); }

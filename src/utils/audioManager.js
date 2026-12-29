@@ -29,6 +29,7 @@ class AudioManager {
     this.byFocus = false;        // Start Focus switched it on, so pausing the timer may switch it off
     this.fade = null;
     this.listeners = new Set();
+    this.canSetVolume = true;    // iPhone and iPad: only the buttons on the side can change it
     try {
       const d = JSON.parse(localStorage.getItem(LS_KEY));
       if (d) {
@@ -45,6 +46,10 @@ class AudioManager {
       if (this.misses < Math.max(2, this.queue.length)) this.step(1); else this.pause();
     });
     this.audio.addEventListener('playing', () => { this.misses = 0; });
+    // Try it on a spare player. iOS puts the volume back to 1, sometimes a moment later, so look after a moment.
+    const spare = new Audio();
+    spare.volume = 0.5;
+    setTimeout(() => { if (spare.volume !== 0.5) { this.canSetVolume = false; this.level(); this.notify(); } }, 50);
     this.fill();
     if (this.from === 'own') ownSongs.load();
     ownSongs.subscribe(() => { if (this.from === 'own') this.refill(); else this.notify(); });
@@ -90,6 +95,7 @@ class AudioManager {
 
   // ── Volume. Every song has its own small correction, so they all sound equally loud. ──
   level(part = 1) {
+    this.audio.muted = this.isMuted; // works everywhere, also where the volume can't be set
     this.audio.volume = this.isMuted ? 0 : Math.min(1, this.volume * (this.queue[this.at]?.gain ?? 1) * part);
   }
   // Fade out, change something, fade in again.
@@ -174,7 +180,7 @@ class AudioManager {
   subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   getState() {
     const song = this.queue[this.at];
-    return { isPlaying: this.isPlaying, volume: this.volume, isMuted: this.isMuted, from: this.from, song, count: this.queue.length };
+    return { isPlaying: this.isPlaying, volume: this.volume, isMuted: this.isMuted, from: this.from, song, count: this.queue.length, canSetVolume: this.canSetVolume };
   }
   save() {
     try { localStorage.setItem(LS_KEY, JSON.stringify({ isPlaying: this.isPlaying, volume: this.volume, isMuted: this.isMuted, from: this.from })); } catch { /* storage blocked */ }
