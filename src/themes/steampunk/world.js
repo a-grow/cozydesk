@@ -62,6 +62,8 @@ const config = {
         inactive: { bg: '#fff', color: '#3b2f2f', border: '#b87333' },
       },
     },
+  // A fire in the workshop, during a focus session (utils/ambienceManager.js).
+  ambience: { sound: 'fire', volume: 0.4, when: 'focus' },
 };
 
 export default {

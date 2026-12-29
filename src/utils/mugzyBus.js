@@ -13,6 +13,7 @@ export function onMugzySay(fn) {
   sayListeners.add(fn);
   return () => sayListeners.delete(fn);
 }
-export function mugzySay(text) {
-  sayListeners.forEach(fn => fn(text));
+// pose 'wave' = he waves while he says it.
+export function mugzySay(text, pose) {
+  sayListeners.forEach(fn => fn(text, pose));
 }

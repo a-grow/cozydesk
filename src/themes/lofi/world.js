@@ -62,6 +62,8 @@ const config = {
         inactive: { bg: '#fff', color: '#4d3fa0', border: '#7c73c0' },
       },
     },
+  // Rain outside the window, during a focus session (utils/ambienceManager.js).
+  ambience: { sound: 'rain', volume: 0.4, when: 'focus' },
 };
 
 export default {

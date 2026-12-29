@@ -1,202 +1,183 @@
-// ── Music tracks ──────────────────────────────────────────────────────────
-// Each world's playlist lives in its own world.js (`music: [...]`), loaded via
-// static imports there so tracks survive the production build. Filenames are
-// the Pixabay commercial-use paper trail — never rename them.
-// A world with no tracks borrows Cozy Kawaii's playlist (see switchTheme).
+// ── The music player ──────────────────────────────────────────────────────
+// Each world's songs live in its own world.js (`music: [...]`), imported there so they survive the build.
+// Filenames are the Pixabay commercial-use paper trail: never rename them.
+// Three playlists: this world's songs, the songs of every world someone has, or their own (utils/ownSongs.js).
 import { WORLDS } from '../themes/themeRegistry';
-
-const THEME_TRACKS = Object.fromEntries(
-  WORLDS.filter((w) => w.music && w.music.length).map((w) => [w.key, w.music])
-);
+import { isWorldUnlocked } from './licenseManager';
+import { ownSongs } from './ownSongs';
+import { songInfo } from './songs';
 
 const LS_KEY = 'cozydesk_music';
-const FADE_STEPS = 30;
-const FADE_MS = 1500;
+const FADE_MS = 1200;
+const mix = (list) => { // shuffled
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
 
 class AudioManager {
   constructor() {
     this.audio = new Audio();
-    this.currentTheme = 'cozykawaii';
-    this.trackIndex = 0;
+    this.audio.preload = 'none'; // songs are big: fetch one only when someone presses play
+    this.world = 'cozykawaii';
+    this.from = 'world';         // 'world' | 'all' | 'own'
+    this.queue = [];             // [{ url, title, by, gain }]
+    this.at = 0;
     this.isPlaying = false;
     this.volume = 0.5;
     this.isMuted = false;
-    this.prevVolume = 0.5;
-    this.fadeInterval = null;
+    this.byFocus = false;        // Start Focus switched it on, so pausing the timer may switch it off
+    this.fade = null;
     this.listeners = new Set();
-
-    // Restore from localStorage
     try {
-      const raw = localStorage.getItem(LS_KEY);
-      if (raw) {
-        const data = JSON.parse(raw);
-        this.volume = typeof data.volume === 'number' ? data.volume : 0.5;
-        this.isMuted = !!data.isMuted;
-        this.prevVolume = this.volume;
+      const d = JSON.parse(localStorage.getItem(LS_KEY));
+      if (d) {
+        if (typeof d.volume === 'number') this.volume = Math.max(0, Math.min(1, d.volume));
+        this.isMuted = !!d.isMuted;
+        this.wasOn = !!d.isPlaying;  // before a refresh
+        if (['world', 'all', 'own'].includes(d.from)) this.from = d.from;
       }
-    } catch (_) {}
-
-    // Always start paused
-    this.isPlaying = false;
-    const tracks = THEME_TRACKS[this.currentTheme];
-    this.audio.src = tracks[0];
-    this.audio.volume = this.isMuted ? 0 : this.volume;
-    this.audio.load();
-
-    this.audio.onended = () => {
-      const tracks = THEME_TRACKS[this.currentTheme];
-      this.trackIndex = (this.trackIndex + 1) % tracks.length;
-      this.audio.src = tracks[this.trackIndex];
-      this.audio.volume = this.isMuted ? 0 : this.volume;
-      this.audio.load();
-      this.audio.play().catch(() => {});
-      this.notify();
-    };
+    } catch { /* unreadable: the normal volume */ }
+    this.audio.addEventListener('ended', () => this.step(1));
+    this.audio.addEventListener('error', () => { // a song that can't be played: try the next one, but don't go round forever
+      if (!this.isPlaying || !this.audio.src) return;
+      this.misses = (this.misses || 0) + 1;
+      if (this.misses < Math.max(2, this.queue.length)) this.step(1); else this.pause();
+    });
+    this.audio.addEventListener('playing', () => { this.misses = 0; });
+    this.fill();
+    if (this.from === 'own') ownSongs.load();
+    ownSongs.subscribe(() => { if (this.from === 'own') this.refill(); else this.notify(); });
   }
 
-  notify() {
-    this.listeners.forEach(fn => fn());
+  // ── What to play ──
+  songsOf(keys) {
+    return WORLDS.filter((w) => keys.includes(w.key) && w.music?.length).flatMap((w) => w.music.map((url) => ({ url, ...songInfo(url) })));
   }
-
-  subscribe(fn) {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
+  fill() {
+    if (this.from === 'own') this.queue = mix(ownSongs.list().map((s) => ({ url: s.url, title: s.title, by: 'My music', gain: 0.8 })));
+    else if (this.from === 'all') this.queue = mix(this.songsOf(WORLDS.map((w) => w.key).filter(isWorldUnlocked)));
+    else { const s = this.songsOf([this.world]); this.queue = s.length ? s : this.songsOf(['cozykawaii']); }
+    this.at = Math.floor(Math.random() * this.queue.length) || 0; // not the same first song every day
+    this.load();
   }
-
-  getState() {
-    return {
-      isPlaying: this.isPlaying,
-      volume: this.volume,
-      isMuted: this.isMuted,
-      trackIndex: this.trackIndex,
-      currentTheme: this.currentTheme,
-    };
+  load() {
+    const song = this.queue[this.at];
+    if (song) { this.audio.src = song.url; this.level(); } else this.audio.removeAttribute('src');
   }
-
-  save() {
-    try {
-      localStorage.setItem(LS_KEY, JSON.stringify({
-        isPlaying: this.isPlaying,
-        volume: this.volume,
-        isMuted: this.isMuted,
-      }));
-    } catch (_) {}
+  // The list changed: keep the song that is on, if it is still there.
+  refill() {
+    const now = this.queue[this.at]?.url, on = this.isPlaying;
+    const time = this.audio.currentTime;
+    this.fill();
+    const i = this.queue.findIndex((s) => s.url === now);
+    if (i >= 0) { this.at = i; this.load(); this.audio.currentTime = time; }
+    if (on) { if (this.queue.length) this.play(); else this.pause(); }
+    this.notify();
   }
-
-  clearFade() {
-    if (this.fadeInterval) {
-      clearInterval(this.fadeInterval);
-      this.fadeInterval = null;
-    }
-  }
-
-  play() {
-    this.audio.play().catch(() => {});
-    this.isPlaying = true;
+  setFrom(from) {
+    if (from === this.from) return;
+    this.from = from;
+    if (from === 'own') ownSongs.load();
+    this.change(() => this.fill());
     this.save();
+  }
+  switchTheme(world) {
+    if (world === this.world) return;
+    this.world = world;
+    if (this.from === 'world') this.change(() => this.fill());
+  }
+
+  // ── Volume. Every song has its own small correction, so they all sound equally loud. ──
+  level(part = 1) {
+    this.audio.volume = this.isMuted ? 0 : Math.min(1, this.volume * (this.queue[this.at]?.gain ?? 1) * part);
+  }
+  // Fade out, change something, fade in again.
+  change(fn) {
+    clearInterval(this.fade);
+    if (!this.isPlaying) { fn(); this.level(); this.notify(); return; }
+    const start = Date.now();
+    let out = true;
+    this.fade = setInterval(() => {
+      const p = Math.min(1, (Date.now() - start) / FADE_MS);
+      if (out && p < 0.5) { this.level(1 - p * 2); return; }
+      if (out) {
+        out = false;
+        fn();
+        this.level(0);
+        if (this.queue.length) this.audio.play().catch(() => {}); else this.pause();
+        this.notify();
+      }
+      this.level(p * 2 - 1);
+      if (p === 1) clearInterval(this.fade);
+    }, 40);
     this.notify();
   }
 
+  // ── Buttons ──
+  play() {
+    if (!this.queue.length) return;
+    this.isPlaying = true;
+    this.audio.play().catch((e) => { if (e?.name === 'NotAllowedError') { this.isPlaying = false; this.notify(); } });
+    this.level();
+    this.save();
+    this.notify();
+  }
   pause() {
+    clearInterval(this.fade);
     this.audio.pause();
     this.isPlaying = false;
+    this.byFocus = false;
     this.save();
     this.notify();
   }
-
-  next() {
-    const tracks = THEME_TRACKS[this.currentTheme];
-    this.trackIndex = (this.trackIndex + 1) % tracks.length;
-    this.audio.src = tracks[this.trackIndex];
-    this.audio.volume = this.isMuted ? 0 : this.volume;
-    this.audio.load();
+  step(n) {
+    if (!this.queue.length) return;
+    const last = this.queue[this.at];
+    this.at += n;
+    if (this.at >= this.queue.length) { // all played: start again, mixed anew when it is a mixed list
+      if (this.from !== 'world') { this.queue = mix(this.queue); if (this.queue.length > 1 && this.queue[0] === last) this.queue.push(this.queue.shift()); }
+      this.at = 0;
+    }
+    if (this.at < 0) this.at = this.queue.length - 1;
+    this.load();
     if (this.isPlaying) this.audio.play().catch(() => {});
     this.notify();
   }
+  next() { this.step(1); }
+  prev() { if (this.audio.currentTime > 5) { this.audio.currentTime = 0; return; } this.step(-1); }
 
-  prev() {
-    const tracks = THEME_TRACKS[this.currentTheme];
-    this.trackIndex = (this.trackIndex - 1 + tracks.length) % tracks.length;
-    this.audio.src = tracks[this.trackIndex];
-    this.audio.volume = this.isMuted ? 0 : this.volume;
-    this.audio.load();
-    if (this.isPlaying) this.audio.play().catch(() => {});
-    this.notify();
+  // Start Focus: a song that is already on simply plays on.
+  startWithFocus() {
+    if (this.isPlaying) return;
+    this.play();
+    this.byFocus = this.isPlaying;
   }
+  pauseWithFocus() { if (this.byFocus) this.pause(); }
 
-  setVolume(val) {
-    this.volume = val;
-    this.isMuted = val === 0;
-    if (val > 0) this.prevVolume = val;
-    if (!this.fadeInterval) this.audio.volume = val;
+  setVolume(v) {
+    this.volume = v;
+    this.isMuted = v === 0;
+    this.level();
     this.save();
     this.notify();
   }
-
   toggleMute() {
-    if (this.isMuted) {
-      const restored = this.prevVolume > 0 ? this.prevVolume : 0.5;
-      this.volume = restored;
-      this.isMuted = false;
-      if (!this.fadeInterval) this.audio.volume = restored;
-    } else {
-      this.prevVolume = this.volume;
-      this.volume = 0;
-      this.isMuted = true;
-      if (!this.fadeInterval) this.audio.volume = 0;
-    }
+    this.isMuted = !this.isMuted;
+    if (!this.isMuted && this.volume === 0) this.volume = 0.5;
+    this.level();
     this.save();
     this.notify();
   }
 
-  switchTheme(newTheme) {
-    if (newTheme === this.currentTheme) return;
-    this.currentTheme = newTheme;
-    this.trackIndex = 0;
-    const tracks = THEME_TRACKS[newTheme] || THEME_TRACKS.cozykawaii;
-    const wasPlaying = this.isPlaying || !this.audio.paused;
-    const targetVol = this.isMuted ? 0 : this.volume;
-
-    this.clearFade();
-
-    if (!wasPlaying) {
-      this.audio.pause();
-      this.audio.src = tracks[0];
-      this.audio.volume = targetVol;
-      this.audio.load();
-      this.notify();
-      return;
-    }
-
-    const stepMs = FADE_MS / FADE_STEPS;
-    const startVol = this.audio.volume;
-    let outStep = 0;
-
-    this.fadeInterval = setInterval(() => {
-      outStep++;
-      this.audio.volume = Math.max(0, startVol * (1 - outStep / FADE_STEPS));
-      if (outStep >= FADE_STEPS) {
-        clearInterval(this.fadeInterval);
-        this.audio.pause();
-        this.audio.src = tracks[0];
-        this.audio.volume = 0;
-        this.audio.load();
-        this.audio.play().catch(() => {});
-
-        let inStep = 0;
-        this.fadeInterval = setInterval(() => {
-          inStep++;
-          this.audio.volume = Math.min(targetVol, targetVol * (inStep / FADE_STEPS));
-          if (inStep >= FADE_STEPS) {
-            clearInterval(this.fadeInterval);
-            this.fadeInterval = null;
-            this.audio.volume = targetVol;
-          }
-        }, stepMs);
-      }
-    }, stepMs);
-
-    this.notify();
+  notify() { this.listeners.forEach((fn) => fn()); }
+  subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  getState() {
+    const song = this.queue[this.at];
+    return { isPlaying: this.isPlaying, volume: this.volume, isMuted: this.isMuted, from: this.from, song, count: this.queue.length };
+  }
+  save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ isPlaying: this.isPlaying, volume: this.volume, isMuted: this.isMuted, from: this.from })); } catch { /* storage blocked */ }
   }
 }
 

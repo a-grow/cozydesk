@@ -1,5 +1,5 @@
-/* To add a new theme, define --btn-bg, --btn-text, --btn-font in Sidebar.css */
-import React, { useState, useEffect, useCallback, useRef } from "react";
+// The desk for ALL worlds (the file name is old). The buttons around it live in components/shell/.
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 import Sticker from "../components/Sticker";
 import StickyNote from "../components/StickyNote";
 import ReminderPaper from "../components/ReminderPaper";
@@ -7,49 +7,50 @@ import ClockSticker from "../components/ClockSticker";
 import LofiClockSticker from "../components/LofiClockSticker";
 import SteampunkClockSticker from "../components/SteampunkClockSticker";
 import DigitalClockSticker from "../components/DigitalClockSticker";
-import Sidebar from "../components/Sidebar";
+import DeskShell from "../components/shell/DeskShell";
+import Story from "../components/story/Story";
 import Reminders from "../components/Reminders";
 import CalendarSticker from "../components/CalendarSticker";
 import ContextMenu from "../components/ContextMenu";
 import Mugzy from "../components/Mugzy";
 import FocusOverlay from "../components/FocusOverlay";
-import FirstTour from "../components/FirstTour";
 import DeskCards from "../components/DeskCards";
-import { tourPending, startTour, onTourChange, takeHandlesTip } from "../utils/tourState";
+import DeskChoice from "../components/DeskChoice";
+import { count } from '../utils/visitCounter';
+import { tourPending, onTourChange, takeHandlesTip } from "../utils/tourState";
 import { onFocusChange } from "../utils/focusBus";
 import { useTheme } from "./ThemeContext";
 import { useDeskState } from "../hooks/useDeskState";
-import deskImg from "../assets/backgrounds/cozycornerbg.png";
 import { soundManager } from '../utils/soundManager';
-import { mugzySay } from '../utils/mugzyBus';
-import { countsOn, setCounts } from '../utils/visitCounter';
+import { mugzySay, fireTaskComplete } from '../utils/mugzyBus';
 import { ambienceManager } from '../utils/ambienceManager';
 import FoodGenerator from '../components/FoodGenerator';
 import { healStickerSrc, healNoteSrc } from '../utils/assetHeal';
-import pkg from '../../package.json';
+import { phoneArt, forScreen } from '../utils/lightArt';
+import { DeskView, useDeskLayout } from '../utils/deskView';
+import audioManager from '../utils/audioManager';
+import Plant from '../components/garden/Plant';
+import { findSpot } from '../utils/findSpot';
+import { SHAPE } from '../utils/plantArt';
+import { newsDue } from '../utils/news';
+import { sayHello } from '../utils/mugzyTalk';
+import { tagOf, useGarden } from '../utils/garden';
 
-const SIDEBAR_WIDTH = 250;
-
-// ─── Settings overlay position ────────────────────────────────────────────────
-const overlayStyle = {
-  position: "absolute", left: "270px", top: "50px",
-  background: "rgba(255,253,248,0.92)", backdropFilter: "blur(5px)",
-  borderRadius: "16px", boxShadow: "0 8px 32px rgba(0,0,0,0.12)",
-  padding: "24px", zIndex: 600, display: "flex", gap: "20px",
-  border: "1px solid rgba(224,212,200,0.6)",
-};
+const Greenhouse = lazy(() => import('../components/garden/Greenhouse')); // its pictures load when you visit
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function Cozykawaii() {
-  const { theme, themeName, themeStickers: allThemeStickers, carryOverPending, resolveCarryOver, clearCarryOver, setTheme: rawSetTheme } = useTheme();
+  const { theme, themeName, themeStickers, carryOverPending, resolveCarryOver, clearCarryOver, setTheme: rawSetTheme } = useTheme();
 
-  // Window dimensions — needed for ratio ↔ pixel conversion
-  const [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight });
-  useEffect(() => {
-    const onResize = () => setDimensions({ width: window.innerWidth, height: window.innerHeight });
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
+  // How the desk fits this screen (utils/deskView.js). On a computer this is simply the window size.
+  const layout = useDeskLayout();
+  const dimensions = useMemo(() => ({ width: layout.width, height: layout.height, rail: layout.pan ? 0 : undefined }), [layout.width, layout.height, layout.pan]);
+  const view = useMemo(() => ({ touch: layout.touch, scale: layout.scale }), [layout.touch, layout.scale]);
+  const viewRef = useRef(null);   // the part of the screen that shows the desk
+  const deskRef = useRef(null);   // the desk itself
+
+  // The songs follow the world (this used to live inside the sidebar's music player).
+  useEffect(() => { audioManager.switchTheme(themeName); }, [themeName]);
 
   useEffect(() => {
     const off = onFocusChange(setFocusActive);
@@ -60,31 +61,15 @@ export default function Cozykawaii() {
 
   // UI-only state (not persisted with desk items)
   const [selectedId, setSelectedId]       = useState(null);
-  const [activeMenu, setActiveMenu]       = useState(null);
+  const [panel, setPanel]                 = useState(null); // the open panel: stickers, notes, music or settings
   const [contextMenu, setContextMenu]     = useState(null); // { x, y, itemType, itemId }
-  const settingsRef = useRef(null);
-
-  // Close settings popup when clicking ANYWHERE outside it (capture phase fires
-  // before stopPropagation() in stickers/notes/etc. can block the event).
-  useEffect(() => {
-    if (activeMenu !== 'settings') return;
-    const handler = (e) => {
-      if (settingsRef.current && !settingsRef.current.contains(e.target)) {
-        setActiveMenu(null);
-      }
-    };
-    document.addEventListener('pointerdown', handler, true);
-    return () => document.removeEventListener('pointerdown', handler, true);
-  }, [activeMenu]);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [carryRemember, setCarryRemember] = useState(false);
-  const [sidebarVisible, setSidebarVisible] = useState(true);
   const [focusActive, setFocusActive] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
   const [touring, setTouring] = useState(tourPending);
-  const [countsAllowed, setCountsAllowed] = useState(countsOn);
+  const [isNew] = useState(tourPending); // came in through the welcome screen and has not met Mugzy yet
   useEffect(() => onTourChange(() => setTouring(tourPending())), []);
-  const showSidebar = useCallback(() => setSidebarVisible(true), []);
   const clearSelection = useCallback(() => setSelectedId(null), []);
   // First sticker clicked after the tour: Mugzy explains the little handles (once, ever).
   useEffect(() => {
@@ -119,16 +104,15 @@ export default function Cozykawaii() {
     } catch (_) { /* fullscreen unsupported/blocked — ignore */ }
   }, []);
   const [calendarShared, setCalendarShared] = useState(() => localStorage.getItem('cozydesk_calendar_shared') === 'on');
-  const [mugzyOn, setMugzyOn] = useState(() => localStorage.getItem('cozydesk_mugzy') !== 'off');
   const [calHintDismissed, setCalHintDismissed] = useState(false);
   const [clearAlsoCalendar, setClearAlsoCalendar] = useState(false);
 
   // Keep the Settings toggle's On/Off label correct each time the panel opens
   useEffect(() => {
-    if (activeMenu === 'settings') {
+    if (panel === 'settings') {
       setCalendarShared(localStorage.getItem('cozydesk_calendar_shared') === 'on');
     }
-  }, [activeMenu]);
+  }, [panel]);
 
   // Reset the "drag a calendar" hint dismissal whenever the theme changes
   useEffect(() => {
@@ -162,40 +146,65 @@ export default function Cozykawaii() {
     }
   }, [carryOverPending]);
 
-  const availableStickers = allThemeStickers.filter(s =>
-  !s.name.includes('clock') &&
-  !s.name.includes('calendar') &&
-  !s.name.includes('todo') &&
-  !s.name.includes('stickynote')
-);
-  const stickyNoteSize = theme.stickyNoteSize || 180;
+  // Mugzy says hello once a day.
+  useEffect(() => (desk.mounted && !touring && !desk.choosing && !newsDue() ? sayHello(!isNew) : undefined), [desk.mounted, touring, desk.choosing]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const getTabStyle = (sidebarVisible) => {
-    const t = theme.tabStyle;
-    return {
-      position: 'absolute', top: '50%',
-      left: sidebarVisible ? `${SIDEBAR_WIDTH}px` : '0px',
-      transform: 'translateY(-50%)',
-      width: '28px', height: '56px',
-      borderRadius: '0 28px 28px 0',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      border: 'none', cursor: 'pointer',
-      transition: 'all 0.3s ease-in-out',
-      zIndex: 100, fontSize: '14px', lineHeight: 1,
-      backgroundColor: t.backgroundColor,
-      color: t.color,
-      boxShadow: t.boxShadow,
-    };
+  // Clocks, calendars and papers live in Notes, not between the stickers.
+  const availableStickers = themeStickers.filter((s) => !/clock|calendar|todo|stickynote/.test(s.name));
+
+  const [talking, setTalking] = useState(false); // Mugzy's talking box is open
+
+  // Start Focus puts open panels away, so you see your desk.
+  useEffect(() => { if (focusActive) setPanel(null); }, [focusActive]);
+
+  // The starter to-do list ticks "Press Start Focus" by itself.
+  useEffect(() => {
+    if (!focusActive) return;
+    const todo = desk.reminders.find((r) => !r.done && r.text === 'Press Start Focus');
+    if (todo) { desk.toggleReminder(todo.id); fireTaskComplete(); }
+  }, [focusActive]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Decorated or empty: asked once in every world. Decorated things hop in one after the other.
+  const [movingIn, setMovingIn] = useState(false);
+  const chooseDesk = (decorated) => {
+    if (isNew && touring) count(decorated ? 'app-start-decorated' : 'app-start-empty', decorated ? 'App: started with a decorated desk' : 'App: started with an empty desk');
+    desk.chooseDesk(decorated);
+    if (!decorated) return;
+    setMovingIn(true);
+    setTimeout(() => setMovingIn(false), 1900);
   };
 
-  const playToggleSound = () => {
-    soundManager.play('sfx_click_button');
+  const addToDesk = (data) => {
+    const v = viewRef.current;
+    desk.handleDeskAdd(data, layout.pan && v ? (v.scrollLeft + v.clientWidth / 2) / (layout.width * layout.scale) - 0.055 : undefined);
   };
+
+  // The greenhouse, and putting a plant from it on this desk.
+  const [greenhouse, setGreenhouse] = useState(false);
+  const garden = useGarden();
+  const openGreenhouse = () => { soundManager.play('sfx_click_button'); mugzySay(null); setPanel(null); setSelectedId(null); setGreenhouse(true); };
+  const placePlant = (plant) => {
+    const spot = findSpot(desk, dimensions, SHAPE);
+    desk.addStickerAtPosition(plant, spot.x, spot.y, spot);
+    setGreenhouse(false);
+    const v = viewRef.current; // a phone slides to where it stands
+    if (layout.pan && v) setTimeout(() => v.scrollTo({ left: (spot.x + spot.w / 2) * layout.width * layout.scale - v.clientWidth / 2, behavior: 'smooth' }), 250);
+  };
+
+  // A phone shows a part of the desk. Start in the middle, with a small slide so people see there is more.
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!layout.pan || !desk.mounted || !v) return;
+    const middle = (layout.width * layout.scale - v.clientWidth) / 2;
+    v.scrollLeft = middle * 0.45;
+    const t = setTimeout(() => v.scrollTo({ left: middle, behavior: 'smooth' }), 700);
+    return () => clearTimeout(t);
+  }, [layout.pan, layout.side, desk.mounted, themeName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── World sounds & smart stickers (from world.js config) ──────────
   // Ambience loop for the current world (none = silence). Tap sounds and the food
   // machine are per sticker name. Food machine state is NOT saved (component only).
-  useEffect(() => { ambienceManager.setTrack(theme.ambience); }, [theme]);
+  useEffect(() => { ambienceManager.setWorld(theme.ambience); }, [theme]);
   const [genTicks, setGenTicks] = useState({});
   const isInteractive = (name) => !!(theme.stickerSounds?.[name] || theme.foodGenerators?.[name] || theme.lightToggles?.[name]);
   const [litIds, setLitIds] = useState({});   // sticker id → light switched on (not saved)
@@ -245,12 +254,6 @@ export default function Cozykawaii() {
     return () => window.removeEventListener('keydown', onKey);
   }, [desk.handleUndo, desk.handleRedo]);
 
-  // ─── Sidebar toggle ────────────────────────────────────────────────
-  const toggleSidebar = useCallback(() => {
-    setSidebarVisible(v => !v);
-    playToggleSound();
-  }, [themeName]);
-
   // ─── Layer management ──────────────────────────────────────────────
   const handleContextMenu = useCallback((e, itemType, itemId) => {
     e.preventDefault();
@@ -267,9 +270,9 @@ export default function Cozykawaii() {
     ...(desk.remindersVisible ? [{ id: 'reminders-widget', layer: desk.remindersLayer, _type: 'reminders' }] : []),
   ];
 
-  const handleLayerAction = useCallback((action) => {
-    if (!contextMenu) return;
-    const { itemType, itemId } = contextMenu;
+  const handleLayerAction = useCallback((action, target = contextMenu) => {
+    if (!target) return;
+    const { itemType, itemId } = target;
 
     if (action === 'unpin') {
       if (itemType === 'note') desk.updateNote(itemId, { pinned: false });
@@ -407,27 +410,25 @@ export default function Cozykawaii() {
       desk.clocks, desk.remindersVisible, desk.remindersLayer, desk.applyNormalizedLayers,
       desk.attachSticker, desk.detachSticker, desk.attachNote, desk.detachNote, desk.updateNote]);
 
+  // The row of buttons for a selected thing on a touch screen.
+  const selectedTarget = selectedId && (selectedId.type === 'reminders' ? null : { itemType: selectedId.type, itemId: selectedId.id });
+  const deleteSelected = () => {
+    const { type, id } = selectedId;
+    ({ sticker: desk.removeSticker, note: desk.removeNote, paper: desk.removePaper, clock: desk.removeClock, calendar: desk.removeCalendar })[type]?.(id);
+    setSelectedId(null);
+  };
+
   // ─── Background ────────────────────────────────────────────────────
-  // Each theme supplies its own background. cozykawaii uses the photo background
-  // in "cozy" mode; other themes use their theme colour. "desktop" mode on any
-  // theme is always transparent.
+  // Each world supplies its own picture. A small copy shows first, so there is never a blank room;
+  // the full picture then covers it (a phone keeps the small one). themeMode "desktop" = no picture.
   const getDesktopBackground = () => {
     if (desk.themeMode !== 'cozy') return {};
-    if (themeName === 'cozykawaii') {
-      return {
-        backgroundImage: `url(${deskImg})`,
-        backgroundColor: '#e6cba8',
-        backgroundSize: 'cover',
-        backgroundRepeat: 'no-repeat',
-        backgroundPosition: 'center',
-      };
-    }
-    // For other themes use the theme config background (colour or url)
-    const bg = theme.background;
-    if (bg.includes('url')) {
-      return { backgroundImage: bg, backgroundSize: 'cover', backgroundRepeat: 'no-repeat', backgroundPosition: 'center' };
-    }
-    return { backgroundColor: bg };
+    const src = theme.background.match(/url\((.*)\)/)?.[1];
+    if (!src) return { backgroundColor: theme.background };
+    return {
+      backgroundImage: layout.touch ? `url("${phoneArt(src)}")` : `url("${src}"), url("${phoneArt(src)}")`,
+      backgroundColor: theme.themeColor,
+    };
   };
 
   const hasCalendarEvents = Object.values(desk.calendarEvents).some(arr => Array.isArray(arr) && arr.length > 0);
@@ -436,190 +437,52 @@ export default function Cozykawaii() {
   if (!desk.mounted) return null;
 
   return (
+    <DeskView.Provider value={view}>
     <div
-      style={{
-        ...getDesktopBackground(),
-        width: "100vw", height: "100vh",
-        position: "relative", overflow: "hidden",
-        fontFamily: "'Nunito', sans-serif",
-        filter: focusActive
-          ? "brightness(1.06) contrast(1.14) saturate(1.12)"
-          : "none",
-        transition: "filter 1.4s ease-in-out",
-      }}
-      onClick={() => { setSelectedId(null); setActiveMenu(null); setContextMenu(null); }}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedId(null); }}
+      className={layout.touch ? 'cd-touch' : undefined}
+      style={{ position: "fixed", inset: 0, overflow: "hidden", fontFamily: "'Nunito', sans-serif", '--cd-k': 1 / layout.scale }}
+      onClick={() => { setSelectedId(null); setPanel(null); setContextMenu(null); }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
-        // Let go over the sidebar = changed their mind. (It used to land hidden behind the sidebar.)
-        if (sidebarVisible && e.clientX < SIDEBAR_WIDTH) { e.preventDefault(); return; }
-        desk.handleDeskDrop(e);
+        // Let go over the buttons or a panel = changed their mind.
+        if (e.target.closest?.('.cd-ui')) { e.preventDefault(); return; }
+        desk.handleDeskDrop(e, deskRef.current);
       }}
     >
-      {/* ── Sidebar tab toggle ── */}
-      <button
-        onClick={(e) => { e.stopPropagation(); toggleSidebar(); }}
-        title={sidebarVisible ? 'Hide sidebar (Shift+S)' : 'Show sidebar (Shift+S)'}
-        style={getTabStyle(sidebarVisible)}
-        onMouseEnter={(e) => { e.currentTarget.style.boxShadow = theme.tabStyle.hoverGlow; }}
-        onMouseLeave={(e) => { e.currentTarget.style.boxShadow = theme.tabStyle.boxShadow; }}
-      >
-        {sidebarVisible ? '◀' : '▶'}
-      </button>
-
-      {/* ── Fullscreen toggle (top-right corner) ── */}
-      <button
-        onClick={(e) => { e.stopPropagation(); toggleFullscreen(); }}
-        title={isFullscreen ? 'Exit fullscreen' : 'Go fullscreen'}
-        style={{
-          position: 'absolute', top: '16px', right: '16px', zIndex: 400,
-          width: '38px', height: '38px', borderRadius: '12px',
-          border: '1px solid rgba(255,255,255,0.55)',
-          background: 'linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.06) 100%), rgba(255,255,255,0.30)',
-          backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-          boxShadow: '0 3px 10px rgba(0,0,0,0.14)',
-          cursor: 'pointer', padding: 0,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
-      >
-        <svg width="22" height="22" viewBox="0 0 20 20" fill="none"
-          stroke="#4b3b2a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          {isFullscreen ? (
-            <>
-              <path d="M1 5 L5 5 L5 1 M5 5 L1 1" />
-              <path d="M19 15 L15 15 L15 19 M15 15 L19 19" />
-            </>
-          ) : (
-            <>
-              <path d="M5 1 L1 1 L1 5 M1 1 L5 5" />
-              <path d="M15 19 L19 19 L19 15 M19 19 L15 15" />
-            </>
-          )}
-        </svg>
-      </button>
+      <DeskShell
+        layout={layout}
+        desk={desk}
+        stickers={availableStickers}
+        panel={panel}
+        setPanel={(p) => { setPanel(p); if (p) setSelectedId(null); }}
+        onAdd={addToDesk}
+        onSetTheme={setTheme}
+        isFullscreen={isFullscreen}
+        toggleFullscreen={toggleFullscreen}
+        calendarShared={calendarShared}
+        setCalendarShared={setCalendarShared}
+        onClear={() => setShowClearConfirm(true)}
+        selected={selectedTarget}
+        onLayer={(action) => handleLayerAction(action, selectedTarget)}
+        onDeleteSelected={deleteSelected}
+        clearSelection={clearSelection}
+        onGreenhouse={openGreenhouse}
+      />
 
       {/* ── One small card at a time: Safari warning, backup reminder or fullscreen tip ── */}
       <DeskCards
-        touring={touring}
+        touring={touring || talking || desk.choosing || greenhouse || panel === 'settings'}
         itemCount={desk.stickers.length + desk.notes.length + desk.papers.length}
         goFullscreen={toggleFullscreen}
       />
-
-      {/* ── Sidebar ── */}
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          position: 'absolute', left: 0, top: 0, bottom: 0,
-          width: `${SIDEBAR_WIDTH}px`, zIndex: 500, overflow: 'hidden',
-          opacity: sidebarVisible ? 1 : 0,
-          transform: sidebarVisible ? 'translateX(0)' : `translateX(-${SIDEBAR_WIDTH}px)`,
-          transition: 'opacity 0.3s ease-in-out, transform 0.3s ease-in-out',
-          pointerEvents: sidebarVisible ? 'auto' : 'none',
-        }}
-      >
-        <Sidebar
-          stickers={availableStickers}
-          onSettings={() => setActiveMenu(v => v === "settings" ? null : "settings")}
-          onToggleReminders={desk.toggleRemindersWidget}
-          remindersVisible={desk.remindersVisible}
-          canUndo={desk.undoStack.length > 0}
-          onUndo={desk.handleUndo}
-          canRedo={desk.redoStack.length > 0}
-          onRedo={desk.handleRedo}
-          onAddNote={desk.addNote}
-          onAddTodoList={desk.addTodoList}
-          onDeskAdd={desk.handleDeskAdd}
-          onSaveSlot={desk.saveToSlot}
-          onLoadSlot={desk.loadFromSlot}
-          onSetTheme={setTheme}
-        />
-      </div>
-
-      {/* ── Settings overlay ── */}
-      {activeMenu === "settings" && (
-        <div ref={settingsRef} style={{ ...overlayStyle, flexDirection: "column", minWidth: "220px", gap: "10px" }} onClick={e => e.stopPropagation()}>
-          <h3 style={{ margin: "0 0 10px 0", color: "#4b3b2a", borderBottom: "1px solid #ecddd0", paddingBottom: "10px", fontFamily: "'Nunito', sans-serif" }}>
-            Settings
-          </h3>
-          {/* Only for people who once switched the room off (plain white in a browser): the way back. */}
-          {desk.themeMode !== "cozy" && (
-          <button
-            style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#e0d4c8", color: "#4b3b2a", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
-            onClick={() => desk.setThemeMode("cozy")}
-          >
-            🌿 Bring the room back
-          </button>
-          )}
-          <button
-            style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#d4e0c8", color: "#3b4b2a", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
-            onClick={desk.handleTidyDesk}
-          >
-            🧹 Tidy Notes
-          </button>
-          <button
-            style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#d6e4f0", color: "#2a3b4b", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
-            onClick={() => {
-              soundManager.play('sfx_click_button');
-              if (calendarShared) { desk.disableCalendarSharing(); setCalendarShared(false); }
-              else { desk.enableCalendarSharing(); setCalendarShared(true); }
-            }}
-          >
-            📅 Same calendar in every world · {calendarShared ? "On" : "Off"}
-          </button>
-          <button
-            style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#f0e0d6", color: "#5a3b2a", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
-            onClick={() => {
-              soundManager.play('sfx_click_button');
-              const next = mugzyOn ? 'off' : 'on';
-              localStorage.setItem('cozydesk_mugzy', next);
-              setMugzyOn(next !== 'off');
-              window.dispatchEvent(new Event('cozydesk-mugzy-toggle'));
-            }}
-          >
-            ☕ Show Mugzy · {mugzyOn ? "On" : "Off"}
-          </button>
-          <button
-            style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#fbdce8", color: "#6b3a52", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
-            onClick={() => { soundManager.play('sfx_click_button'); setActiveMenu(null); startTour(); }}
-          >
-            👋 Show me around
-          </button>
-          <button
-            style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#e6e0f0", color: "#40355a", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
-            title="Simple counts like which world people try. No names, no cookies, never your desk."
-            onClick={() => { soundManager.play('sfx_click_button'); setCounts(!countsAllowed); setCountsAllowed(!countsAllowed); }}
-          >
-            📊 Anonymous counts · {countsAllowed ? "On" : "Off"}
-          </button>
-          <button
-            style={{ width: "100%", padding: "10px", border: "none", borderRadius: "12px", background: "#ffe0e0", color: "#c00", fontFamily: "'Nunito', sans-serif", fontWeight: "bold", fontSize: "15px", cursor: "pointer" }}
-            onClick={(e) => { e.stopPropagation(); soundManager.play('sfx_areyousure'); setShowClearConfirm(true); }}
-          >
-            🗑️ Clear All
-          </button>
-          <p style={{ margin: "8px 0 0 0", color: "#a07850", fontSize: "13px", textAlign: "center", fontFamily: "'Nunito', sans-serif" }}>
-            CozyDesk v{pkg.version} · Your cozy productivity hub 🌸
-          </p>
-          <p style={{ margin: 0, maxWidth: "250px", alignSelf: "center", color: "#a07850", fontSize: "12.5px", lineHeight: 1.4, textAlign: "center", fontFamily: "'Nunito', sans-serif" }}>
-            The artwork was made with AI tools, then checked by hand and finished in Procreate.
-          </p>
-          <a
-            href={`mailto:cozydesksupport@gmail.com?subject=${encodeURIComponent(`CozyDesk Bug Report (v${pkg.version})`)}&body=${encodeURIComponent(`Tell us what happened:\n\n\nWhat did you expect instead?\n\n\nBrowser (Chrome, Safari, etc.):\n\n\n———\nApp version: ${pkg.version}\n(Please keep this version line so we know which build you're on. Thank you! 🌸)`)}`}
-            onClick={e => e.stopPropagation()}
-            style={{ display: "block", margin: "2px 0 0 0", color: "#a07850", fontSize: "13px", textAlign: "center", fontFamily: "'Nunito', sans-serif", textDecoration: "underline", cursor: "pointer" }}
-          >
-            🐛 Report a bug
-          </a>
-        </div>
-      )}
 
       {/* ── "Drag a calendar" hint (events exist but no calendar on the desk) ── */}
       {showCalendarHint && (
         <div
           onClick={e => e.stopPropagation()}
           style={{
-            position: "absolute", top: "20px", left: "50%", transform: "translateX(-50%)",
-            zIndex: 50, maxWidth: "360px",
+            position: "absolute", top: layout.pan ? "14px" : "98px", left: "50%", transform: "translateX(-50%)", width: "max-content",
+            zIndex: 450, maxWidth: "min(360px, 88vw)", boxSizing: "border-box",
             background: "rgba(255,253,248,0.95)", backdropFilter: "blur(5px)",
             border: "1px solid rgba(224,212,200,0.7)", borderRadius: "14px",
             boxShadow: "0 6px 24px rgba(0,0,0,0.12)",
@@ -629,7 +492,7 @@ export default function Cozykawaii() {
         >
           <span style={{ fontSize: "22px" }}>📅</span>
           <span style={{ color: "#4b3b2a", fontSize: "0.9rem", fontWeight: 600, lineHeight: 1.35 }}>
-            You've got calendar events here! Drag a calendar from the sidebar to see them.
+            You've got calendar events here! Open Notes and add a calendar to see them.
           </span>
           <button
             onClick={() => setCalHintDismissed(true)}
@@ -640,27 +503,6 @@ export default function Cozykawaii() {
             }}
           >×</button>
         </div>
-      )}
-
-      {/* ── Reminders widget ── */}
-      {desk.remindersVisible && (
-        <Reminders
-          x={desk.remindersPos.xRatio * dimensions.width}
-          y={desk.remindersPos.yRatio * dimensions.height}
-          width={desk.remindersPos.wRatio * dimensions.width}
-          height={desk.remindersPos.hRatio * dimensions.height}
-          reminders={desk.reminders}
-          onAddReminder={desk.addReminder}
-          onToggleReminder={desk.toggleReminder}
-          onDeleteReminder={desk.deleteReminder}
-          onEditReminder={desk.editReminder}
-          isSelected={selectedId?.type === 'reminders'}
-          onSelect={() => setSelectedId({ type: 'reminders', id: 'widget' })}
-          onUpdate={desk.updateRemindersPos}
-          onClose={() => { desk.toggleRemindersWidget(); }}
-          layer={desk.remindersLayer}
-          onContextMenu={(e) => handleContextMenu(e, 'reminders', 'reminders-widget')}
-        />
       )}
 
       {/* ── Carry-over popup ── */}
@@ -750,7 +592,7 @@ export default function Cozykawaii() {
             )}
             <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
               <button
-                onClick={() => { soundManager.play('sfx_clear_screen'); desk.clearDesk({ clearCalendar: !calendarShared || clearAlsoCalendar }); setClearAlsoCalendar(false); setShowClearConfirm(false); setActiveMenu(null); }}
+                onClick={() => { soundManager.play('sfx_clear_screen'); desk.clearDesk({ clearCalendar: !calendarShared || clearAlsoCalendar }); setClearAlsoCalendar(false); setShowClearConfirm(false); setPanel(null); }}
                 style={{ padding: "9px 20px", borderRadius: "10px", border: "none", background: "#ff7675", color: "white", fontWeight: "bold", cursor: "pointer", fontFamily: "'Nunito', sans-serif", fontSize: "0.9rem" }}
               >
                 Yes, clear it
@@ -799,6 +641,41 @@ export default function Cozykawaii() {
         </div>
       )}
 
+      {/* ══ The desk itself ══ */}
+      <div ref={viewRef} className={layout.pan ? 'cd-view cd-pan' : 'cd-view'} style={layout.pan ? { width: layout.areaW, height: layout.areaH } : undefined}>
+      <div style={layout.pan ? { width: layout.width * layout.scale, height: layout.areaH, overflow: 'hidden' } : { height: '100%' }}>
+      <div
+        ref={deskRef}
+        className={movingIn ? 'cd-desk cd-moving-in' : 'cd-desk'}
+        style={{
+          ...getDesktopBackground(),
+          width: layout.width, height: layout.height,
+          transform: layout.scale === 1 ? undefined : `scale(${layout.scale})`,
+          filter: focusActive ? "brightness(1.03) saturate(1.08)" : "none",
+          transition: "filter 1.4s ease-in-out",
+        }}
+      >
+      {/* ── Reminders widget ── */}
+      {desk.remindersVisible && (
+        <Reminders
+          x={desk.remindersPos.xRatio * dimensions.width}
+          y={desk.remindersPos.yRatio * dimensions.height}
+          width={desk.remindersPos.wRatio * dimensions.width}
+          height={desk.remindersPos.hRatio * dimensions.height}
+          reminders={desk.reminders}
+          onAddReminder={desk.addReminder}
+          onToggleReminder={desk.toggleReminder}
+          onDeleteReminder={desk.deleteReminder}
+          onEditReminder={desk.editReminder}
+          isSelected={selectedId?.type === 'reminders'}
+          onSelect={() => setSelectedId({ type: 'reminders', id: 'widget' })}
+          onUpdate={desk.updateRemindersPos}
+          onClose={() => { desk.toggleRemindersWidget(); }}
+          layer={desk.remindersLayer}
+          onContextMenu={(e) => handleContextMenu(e, 'reminders', 'reminders-widget')}
+        />
+      )}
+
       {/* ── To-do list papers ── */}
       {desk.papers.map(paper => (
         <ReminderPaper
@@ -831,7 +708,7 @@ export default function Cozykawaii() {
       {desk.stickers.filter(s => s.backdrop).map(sticker => (
         <Sticker
           key={sticker.id}
-          src={healStickerSrc(sticker, themeName)}
+          src={forScreen(healStickerSrc(sticker, themeName))}
           alt={sticker.name}
           x={sticker.xRatio * dimensions.width}
           y={sticker.yRatio * dimensions.height}
@@ -842,6 +719,8 @@ export default function Cozykawaii() {
           onSelect={() => setSelectedId({ type: "sticker", id: sticker.id })}
           onTap={() => onStickerTap(sticker)}
           overlay={stickerOverlay(sticker)}
+          tag={sticker.name?.startsWith('plant-') ? tagOf(sticker.name, garden) : undefined}
+          seed={sticker.id}
           interactive={isInteractive(sticker.name)}
           glow={isInteractive(sticker.name) && !tappedNames.includes(sticker.name)}
           lit={!!litIds[sticker.id]}
@@ -877,7 +756,7 @@ export default function Cozykawaii() {
       {/* ── Regular stickers ── */}
       {desk.stickers.filter(s => !s.backdrop).map((sticker, i) => (
         <Sticker
-          src={healStickerSrc(sticker, themeName)}
+          src={forScreen(healStickerSrc(sticker, themeName))}
           alt={sticker.name}
           x={sticker.xRatio * dimensions.width}
           y={sticker.yRatio * dimensions.height}
@@ -888,6 +767,8 @@ export default function Cozykawaii() {
           onSelect={() => setSelectedId({ type: "sticker", id: sticker.id })}
           onTap={() => onStickerTap(sticker)}
           overlay={stickerOverlay(sticker)}
+          tag={sticker.name?.startsWith('plant-') ? tagOf(sticker.name, garden) : undefined}
+          seed={sticker.id}
           interactive={isInteractive(sticker.name)}
           glow={isInteractive(sticker.name) && !tappedNames.includes(sticker.name)}
           lit={!!litIds[sticker.id]}
@@ -1019,14 +900,29 @@ export default function Cozykawaii() {
 
       {/* ── Focus mode overlay ── */}
       <FocusOverlay />
+      </div>
+      </div>
+      </div>
+      {/* ══ End of the desk ══ */}
 
       {/* ── Mugzy the mascot ── */}
-      <Mugzy />
+      <Mugzy phone={layout.pan} bottom={layout.pan && !layout.side ? window.innerHeight - layout.areaH + 32 : 14} right={layout.side ? 258 : layout.pan ? 8 : 20} />
 
-      {/* ── First-visit tour (hand + bubble) ── */}
-      {touring && (
-        <FirstTour desk={desk} themeName={themeName} sidebarVisible={sidebarVisible} showSidebar={showSidebar} clearSelection={clearSelection} />
-      )}
+      {/* ── The plant that grows while you focus, and its greenhouse ── */}
+      <Plant phone={layout.pan} bottom={layout.pan && !layout.side ? window.innerHeight - layout.areaH + 32 : 14} right={layout.side ? 258 : layout.pan ? 8 : 20} onOpen={openGreenhouse} />
+      {greenhouse && <Suspense fallback={null}><Greenhouse onPlace={placePlant} onClose={() => setGreenhouse(false)} /></Suspense>}
+
+      {/* ── Mugzy's talking box ── */}
+      {desk.choosing && <DeskChoice key={themeName} onChoose={chooseDesk} />}
+      {!desk.choosing && !movingIn && <Story
+        touring={touring}
+        empty={desk.isEmpty}
+        greenhouse={greenhouse}
+        onGreenhouse={setGreenhouse}
+        phone={layout.pan}
+        isNew={isNew}
+        setBusy={(on) => { setTalking(on); if (on) { setPanel(null); setSelectedId(null); } }}
+      />}
 
       {/* ── Layer context menu ── */}
       {contextMenu && (
@@ -1061,5 +957,6 @@ export default function Cozykawaii() {
         </>
       )}
     </div>
+    </DeskView.Provider>
   );
 }

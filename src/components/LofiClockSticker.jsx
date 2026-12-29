@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Rnd } from "react-rnd";
+import { useDragProps } from '../utils/deskView';
+import { forScreen } from '../utils/lightArt';
 import clockImg from "../themes/lofi/stickers/loficlock.png";
 
 // Screen area (cyan/teal display) coordinates relative to loficlock.png (712×319).
@@ -30,6 +32,7 @@ export default function LofiClockSticker({
   layer, onContextMenu,
 }) {
   const [time, setTime] = useState(new Date());
+  const drag = useDragProps(isSelected);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -64,6 +67,7 @@ export default function LofiClockSticker({
       size={{ width: effW, height: effH }}
       position={{ x, y }}
       enableResizing={false}
+      {...drag}
       style={{ zIndex, border: "none", boxShadow: "none" }}
       onClick={(e) => { e.stopPropagation(); onSelect(); }}
       onDragStart={() => onSelect()}
@@ -73,7 +77,7 @@ export default function LofiClockSticker({
 
         {/* Lofi clock PNG */}
         <img
-          src={clockImg}
+          src={forScreen(clockImg)}
           alt="Lofi Clock"
           style={{
             width: "100%",

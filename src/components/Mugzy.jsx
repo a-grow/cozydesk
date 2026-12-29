@@ -4,10 +4,24 @@ import sparklePose from "../assets/mascot/mug-sparkle.png";
 import cheerPose from "../assets/mascot/mug-cheer.png";
 import focusPose from "../assets/mascot/mug-focus.png";
 import blinkPose from "../assets/mascot/mug-blink.png";
+import wavePose from "../assets/mascot/mug-wave.png";
+import sleepPose from "../assets/mascot/mug-sleep.png";
+import { forScreen } from "../utils/lightArt";
 import { onTaskComplete, onMugzySay } from "../utils/mugzyBus";
 import { onFocusChange } from "../utils/focusBus";
+import { garden, useGarden } from "../utils/garden";
+import { timerStore } from "../utils/timerStore";
+import { answer } from "../utils/mugzyTalk";
+import { useMotion } from "../utils/motion";
+import MugzyReading from "./MugzyReading";
+import MugzyPuppet from "./MugzyPuppet";
 
-export default function Mugzy() {
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const resting = () => { const t = timerStore.getState(); return t.mode !== "work" && t.isRunning; };
+
+export default function Mugzy({ phone = false, bottom = 14, right = 20 }) {
+  const { shown: plant } = useGarden(); // the plant stands beside him: his bubble goes above it
   const [visible, setVisible] = useState(
     () => localStorage.getItem('cozydesk_mugzy') !== 'off'
   );
@@ -15,11 +29,27 @@ export default function Mugzy() {
   const [cheering, setCheering] = useState(false);   // brief cheer burst on focus start
   const [focusing, setFocusing] = useState(false);   // whole focus session
   const [blinking, setBlinking] = useState(false);   // quick idle blink
+  // One little act at a time on top of what he does anyway: giggle, dance, stretch, or talking for a moment.
+  const [act, setAct] = useState(null);
+  const actRef = useRef(null);
+  const play = (name, ms) => { clearTimeout(actRef.current); setAct(name); actRef.current = setTimeout(() => setAct(null), ms); };
+  useEffect(() => () => clearTimeout(actRef.current), []);
+  useEffect(() => garden.onBloom(() => play("dance", 9000)), []);   // a new plant!
+  const lastTimer = useRef(timerStore.getState());
+  useEffect(() => timerStore.subscribe(() => {
+    const was = lastTimer.current, t = lastTimer.current = { ...timerStore.getState() };
+    if (t.mode === "work" && t.isComplete && !was.isComplete) play("dance", 6700);       // session done
+    if (t.mode !== "work" && t.isRunning && was.mode === "work") play("stretch", 3400);  // the break begins
+  }), []);
+  const motion = useMotion();                        // Settings > Gentle movement
   const timerRef = useRef(null);
   const cheerTimerRef = useRef(null);
   const blinkTimeoutRef = useRef(null);
   const [bubble, setBubble] = useState(null);        // short speech-bubble message (or null)
   const bubbleTimerRef = useRef(null);
+  const [waving, setWaving] = useState(false);       // says hello, or you pressed him
+  const [napping, setNapping] = useState(resting);   // the break is his break too
+  useEffect(() => timerStore.subscribe(() => setNapping(resting())), []);
 
   // Live show/hide from Settings toggle
   useEffect(() => {
@@ -43,6 +73,7 @@ export default function Mugzy() {
     const off = onFocusChange((on) => {
       setFocusing(on);
       if (on) {
+        setBubble(null); setWaving(false); // he sits down to read, no more talking
         setCheering(true);
         clearTimeout(cheerTimerRef.current);
         cheerTimerRef.current = setTimeout(() => setCheering(false), 1600);
@@ -56,10 +87,12 @@ export default function Mugzy() {
 
   // Speech bubble (mugzySay): show for 7s, then hide.
   useEffect(() => {
-    const off = onMugzySay((text) => {
+    const off = onMugzySay((text, pose) => {
       setBubble(text);
+      setWaving(pose === "wave");
+      if (text && pose === "wave") setAct((a) => { if (a) return a; clearTimeout(actRef.current); actRef.current = setTimeout(() => setAct(null), 2600); return "wave"; });
       clearTimeout(bubbleTimerRef.current);
-      bubbleTimerRef.current = setTimeout(() => setBubble(null), 7000);
+      bubbleTimerRef.current = setTimeout(() => { setBubble(null); setWaving(false); }, 7000);
     });
     return () => { off(); clearTimeout(bubbleTimerRef.current); };
   }, []);
@@ -81,16 +114,21 @@ export default function Mugzy() {
 
   if (!visible) return null;
 
-  const BADGE = 132;
+  const BADGE = Math.round((focusing && !cheering ? 164 : 122) * (phone ? 0.72 : 1)); // the armchair is bigger
 
   const isIdle = !cheering && !reacting && !focusing;
   const pose = cheering ? cheerPose
              : reacting ? sparklePose
              : focusing ? focusPose
+             : waving ? wavePose
+             : napping ? sleepPose
              : (blinking && isIdle) ? blinkPose
              : idlePose;
 
   const isPopping = reacting || cheering;
+  const alive = motion && !calm();                   // otherwise the still drawings, as before
+  const reading = pose === focusPose && alive;
+  const doing = isPopping && act !== "dance" ? "yay" : act || (napping ? "nap" : "idle");
 
   return (
     <div
@@ -98,8 +136,8 @@ export default function Mugzy() {
       style={{
         transition: "opacity 0.5s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)",
         position: "absolute",
-        right: "26px",
-        bottom: "22px",
+        right: `${right}px`,
+        bottom: `${bottom}px`,
         width: `${BADGE}px`,
         height: `${BADGE}px`,
         zIndex: 400,
@@ -108,7 +146,7 @@ export default function Mugzy() {
     >
       {bubble && (
         <div style={{
-          position: "absolute", right: "8px", bottom: `${BADGE + 12}px`,
+          position: "absolute", right: "8px", bottom: `${Math.max(BADGE + 12, plant ? (phone ? 138 : 192) : 0)}px`,
           width: "220px", padding: "10px 14px",
           background: "#fffaf0", color: "#4b3b2a",
           border: "2px solid #c9a227", borderRadius: "16px",
@@ -125,40 +163,41 @@ export default function Mugzy() {
         </div>
       )}
 
-      {/* Badge backdrop — gains a blue "Focus glow" during a session */}
+      {/* Soft light behind him, so his dark arms and legs show up in the dark worlds too */}
       <div
         style={{
-          position: "absolute",
-          inset: 0,
-          borderRadius: "50%",
-          background: "radial-gradient(circle at 50% 38%, #fdf6e9 0%, #f5e6cf 72%, #eddbc0 100%)",
-          border: focusing ? "3px solid #8ec5ff" : "3px solid #c9a227",
-          boxShadow: focusing
-            ? "0 0 26px rgba(130,190,255,0.95), 0 0 48px rgba(120,170,255,0.75), 0 0 70px rgba(110,160,255,0.45), 0 6px 18px rgba(40,60,90,0.30), inset 0 -6px 14px rgba(120,150,200,0.18)"
-            : "0 6px 18px rgba(60,40,20,0.28), inset 0 -6px 14px rgba(160,120,60,0.16)",
-          transition: "border 0.8s ease, box-shadow 0.8s ease",
+          position: "absolute", inset: "-14%", borderRadius: "50%",
+          background: "radial-gradient(circle, rgba(255,240,205,0.85) 0%, rgba(255,226,165,0.42) 45%, rgba(255,226,165,0) 70%)",
+          opacity: focusing ? 1 : 0.7,
+          transition: "opacity 0.8s ease",
           animation: focusing ? "mugzy-focus-glow 3.4s ease-in-out infinite" : "none",
         }}
       />
 
       {/* Mugzy */}
-      <img
-        src={pose}
+      {reading ? <MugzyReading /> : alive ? <MugzyPuppet act={doing} /> : <img
+        src={forScreen(pose)}
         alt="Mugzy"
         style={{
           position: "absolute",
           left: "50%",
-          bottom: "16px",
-          width: "80%",
-          height: "80%",
+          bottom: 0,
+          width: "100%",
+          height: "100%",
+          filter: "drop-shadow(0 5px 8px rgba(30,16,10,0.35))",
           transform: "translateX(-50%)",
           objectFit: "contain",
+          objectPosition: "bottom",
           transformOrigin: "bottom center",
           animation: isPopping
             ? "mugzy-pop 1.1s ease-out"
             : "mugzy-breathe 3.2s ease-in-out infinite",
         }}
-      />
+      />}
+
+      {/* Press him and he answers */}
+      <button type="button" aria-label="Say hi to Mugzy" title="Mugzy" onClick={(e) => { e.stopPropagation(); if (!focusing) play("giggle", 1300); answer(); }}
+        style={{ position: "absolute", left: "14%", right: "10%", top: "12%", bottom: 0, padding: 0, border: 0, background: "none", cursor: "pointer", pointerEvents: "auto", borderRadius: "40%", WebkitTapHighlightColor: "transparent" }} />
 
       <style>{`
         @keyframes mugzy-breathe {

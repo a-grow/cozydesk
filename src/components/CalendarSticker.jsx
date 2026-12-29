@@ -3,6 +3,8 @@ import Draggable from 'react-draggable';
 import MiniCalendar from './sidebar/MiniCalendar';
 import LargeCalendarModal from './LargeCalendarModal';
 import { useTheme } from '../themes/ThemeContext';
+import { useDragProps } from '../utils/deskView';
+import { forScreen } from '../utils/lightArt';
 
 const PRESET_LABELS = { xs: 'XS', sm: 'S', md: 'M', lg: 'L', xl: 'XL' };
 
@@ -11,6 +13,7 @@ export default function CalendarSticker({
   events, onAddEvent, onRemoveEvent, layer, onContextMenu, snapToGrid = false,
   stickerCalendarLinks, onSyncToSticker, onUpdateLink, onRemoveLink,
 }) {
+  const { scale: viewScale, disableDragging } = useDragProps(isSelected);
   const { theme } = useTheme();
 
   const CAL_BASE_W = theme.calendarTheme?.baseW || 260;
@@ -44,6 +47,8 @@ export default function CalendarSticker({
     <Draggable
       nodeRef={nodeRef}
       position={{ x, y }}
+      scale={viewScale}
+      disabled={!!disableDragging}
       onDrag={handleDrag}
       onStart={onSelect}
       grid={snapToGrid ? [20, 20] : [1, 1]}
@@ -71,7 +76,7 @@ export default function CalendarSticker({
             noPopup={true}
             onDayClick={() => { onSelect(); setShowModal(true); }}
             onMonthChange={(y, m) => setCalMonth({ year: y, month: m })}
-            calendarTheme={theme.calendarTheme}
+            calendarTheme={{ ...theme.calendarTheme, image: forScreen(theme.calendarTheme?.image) }}
           />
         </div>
 

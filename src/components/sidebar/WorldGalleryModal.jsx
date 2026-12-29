@@ -5,16 +5,27 @@ import {
   availableThemeNames,
   THEME_GUMROAD_URLS,
   WORLDS,
+  getThemeStickers,
 } from '../../themes/themeRegistry';
 import { isPaidWorld, isWorldUnlocked, verifyAndUnlock, paidWorlds } from '../../utils/licenseManager';
 import { WORLD_PICTURES } from '../../themes/worldPictures';
 import { soundManager } from '../../utils/soundManager';
+import { thumbOf } from '../../utils/lightArt';
 
 // Flavor text and price come from each world's world.js.
 const FLAVOR = Object.fromEntries(WORLDS.filter((w) => w.flavor).map((w) => [w.key, w.flavor]));
 const PRICE = Object.fromEntries(WORLDS.filter((w) => w.price).map((w) => [w.key, w.price]));
 
 const BUNDLE_TEXT = "Café, Steampunk, Space Cruiser and Ancient Dynasty, all in one. Buy once, they're all yours.";
+
+// What is inside a world: counted from its folder, so it is always true.
+function inside(world) {
+  const all = getThemeStickers(world).filter((s) => !/clock|calendar|todo|stickynote|corkboard/.test(s.name));
+  const songs = WORLDS.find((w) => w.key === world)?.music?.length || 0;
+  const nice = all.filter((s) => !/whiskey|wine/.test(s.name)); // the app is for all ages
+  const show = [...Array(7)].map((_, i) => nice[Math.floor(((i + 0.5) * nice.length) / 7)]).filter(Boolean);
+  return { show, line: `${all.length} stickers, ${songs} songs, its own to-do list, calendar and clock. A decorated desk is ready for you.` };
+}
 
 const overlay = {
   position: 'fixed', inset: 0, zIndex: 10000,
@@ -186,6 +197,7 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
     return createPortal(
       <div style={overlay} onClick={onClose}>
         <div
+          key={previewWorld}
           onClick={(e) => e.stopPropagation()}
           style={{
             position: 'relative', width: 'min(560px, 92vw)', maxHeight: '92vh', overflowY: 'auto',
@@ -196,7 +208,18 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
           <img src={picture} alt={`${title}, decorated`} style={{ display: 'block', width: '100%', aspectRatio: bundle ? '16 / 9' : '16 / 10', objectFit: 'cover' }} />
           <div style={{ padding: '22px 28px 26px' }}>
             <div style={{ fontSize: '26px', fontWeight: 800, marginBottom: '8px' }}>{title}</div>
-            <div style={{ fontSize: '16px', lineHeight: 1.55, maxWidth: '430px', margin: '0 auto 20px', color: '#6b5340' }}>{text}</div>
+            <div style={{ fontSize: '16px', lineHeight: 1.55, maxWidth: '430px', margin: `0 auto ${bundle ? 20 : 14}px`, color: '#6b5340' }}>{text}</div>
+            {!bundle && (() => {
+              const { show, line } = inside(previewWorld);
+              return (
+                <div style={{ maxWidth: '430px', margin: '0 auto 18px' }}>
+                  <div aria-hidden="true" style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginBottom: '9px' }}>
+                    {show.map((s) => <img key={s.name} src={thumbOf(s.src)} alt="" style={{ flex: '1 1 0', minWidth: 0, maxWidth: '56px', aspectRatio: '1', objectFit: 'contain' }} />)}
+                  </div>
+                  <div style={{ fontSize: '14px', fontWeight: 700, lineHeight: 1.45, color: '#4b3b2a' }}>{line}</div>
+                </div>
+              );
+            })()}
             <button
               type="button"
               onClick={() => window.open(THEME_GUMROAD_URLS[previewWorld], '_blank', 'noopener,noreferrer')}

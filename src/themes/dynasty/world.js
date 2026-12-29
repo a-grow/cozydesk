@@ -25,7 +25,7 @@ import dynasty5 from '../../assets/music/dynasty-mccb_visuals-wither-tears-37080
 // Background sound — one loop mixed from 3 Pixabay sounds (kept quiet):
 // freesound_community "calm garden ambience" 29993, dragon-studio "quiet stream" 420899,
 // ahmed_abdulaal "nature birds singing" 336990.
-import dynastyAmbience from './sounds/dynasty-ambience-garden-stream-birds-29993-420899-336990.mp3';
+// The file is loaded by utils/ambienceManager.js ("garden").
 
 // Desk look & widgets (colors, sizes, to-do paper, calendar, clock).
 const config = {
@@ -89,8 +89,8 @@ const config = {
       inactive: { bg: '#fff', color: '#2e7d5a', border: '#2e7d5a' },
     },
   },
-  // Quiet garden, stream and birds, looped while this world is open (follows the Sound Effects switch).
-  ambience: dynastyAmbience,
+  // Quiet garden, stream and birds while this world is open (utils/ambienceManager.js).
+  ambience: { sound: 'garden', volume: 0.3, when: 'always' },
 };
 
 export default {

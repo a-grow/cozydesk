@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Rnd } from 'react-rnd';
+import { useDragProps } from '../utils/deskView';
 import { useTheme } from '../themes/ThemeContext';
 import todolistBg from '../assets/stickynotes/todolist1.png';
 import './Reminders.css';
@@ -107,12 +108,15 @@ export default function Reminders({
     setEditingDetailsId(null);
   };
 
+  const drag = useDragProps(isSelected);
+
   return (
     <Rnd
       size={{ width, height }}
       position={{ x, y }}
       bounds="parent"
       cancel=".nodrag"
+      {...drag}
       enableResizing={isSelected ? {
         top: false, right: false, bottom: false, left: false,
         topRight: true, bottomRight: true, bottomLeft: true, topLeft: true,

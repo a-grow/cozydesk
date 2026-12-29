@@ -1,0 +1,23 @@
+/* The welcome card (OnboardingFlow.jsx) */
+.cw { position: fixed; inset: 0; z-index: 20000; overflow-y: auto; display: flex; padding: 90px 16px 24px; box-sizing: border-box; background: #e6cba8; font-family: 'Nunito', sans-serif; color: #4b3323; }
+.cw-room { position: fixed; inset: -20px; background-size: cover; background-position: center; filter: blur(3px); transition: opacity 0.7s ease; }
+.cw-card { position: relative; margin: auto; width: 100%; max-width: 480px; box-sizing: border-box; padding: 74px 28px 20px; border-radius: 32px; background: #fff8ec; box-shadow: 0 24px 70px rgba(60, 30, 12, 0.5); text-align: center; }
+.cw-mugzy { position: absolute; left: 50%; top: -72px; height: 138px; transform: translateX(-50%); filter: drop-shadow(0 0 16px rgba(255, 236, 190, 0.75)); }
+.cw h1 { margin: 0 0 6px; font-size: 30px; font-weight: 800; line-height: 1.15; }
+.cw p { margin: 0 auto 16px; max-width: 380px; font-size: 17px; font-weight: 600; line-height: 1.4; }
+.cw-worlds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.cw .cw-card button { font-family: inherit; border: 0; cursor: pointer; }
+.cw .cw-worlds button { padding: 0; border-radius: 20px; overflow: hidden; background: #efdfc9; color: #4b3323; box-shadow: 0 0 0 3px #e6d3ba; transition: box-shadow 0.15s; }
+.cw .cw-worlds button[aria-checked="true"] { box-shadow: 0 0 0 4px #f09a2a; }
+.cw-worlds img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.cw-worlds span { display: block; padding: 8px; font-size: 16px; font-weight: 800; }
+.cw .cw-card .cw-go { width: 100%; height: 58px; padding: 0; border-radius: 29px; background: #f6b23c; color: #3a2010; font-size: 20px; font-weight: 800; box-shadow: inset 0 -4px 0 #da8f1f; }
+.cw .cw-card .cw-go:hover { filter: brightness(1.05); }
+.cw p.cw-small { margin: 12px auto 0; font-size: 13.5px; color: #7a5a42; }
+.cw-small a { color: inherit; font-weight: 800; text-decoration: underline; }
+.cw .cw-card button:focus-visible { outline: 3px solid #3a2010; outline-offset: 2px; }
+.cw-over { background: rgba(48, 26, 14, 0.46); padding-top: 24px; z-index: 850; animation: cw-in 0.25s ease-out; }
+@keyframes cw-in { from { opacity: 0; } }
+.cw-choice { max-width: 600px; padding-top: 28px; }
+.cw .cw-choice .cw-worlds button:hover, .cw .cw-choice .cw-worlds button:focus-visible { box-shadow: 0 0 0 4px #f09a2a; outline: none; }
+@media (prefers-reduced-motion: reduce) { .cw-over { animation: none; } }

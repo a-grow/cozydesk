@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Rnd } from "react-rnd";
+import { useDragProps } from '../utils/deskView';
+import { forScreen } from '../utils/lightArt';
 import clockImg from "../themes/cozykawaii/stickers/cozyclock.png";
 
 // Screen area overlay coordinates relative to the actual image (946×496).
@@ -34,6 +36,7 @@ export default function ClockSticker({
   layer, onContextMenu,
 }) {
   const [time, setTime] = useState(new Date());
+  const drag = useDragProps(isSelected);
 
   // ── Live clock ──────────────────────────────────────────
   useEffect(() => {
@@ -59,6 +62,7 @@ export default function ClockSticker({
       size={{ width: effW, height: effH }}
       position={{ x, y }}
       enableResizing={false}
+      {...drag}
       style={{ zIndex, border: "none", boxShadow: "none" }}
       onClick={(e) => { e.stopPropagation(); onSelect(); }}
       onDragStart={() => onSelect()}
@@ -68,7 +72,7 @@ export default function ClockSticker({
 
         {/* Clock PNG background */}
         <img
-          src={clockImg}
+          src={forScreen(clockImg)}
           alt="Cozy Clock"
           style={{
             width: "100%",

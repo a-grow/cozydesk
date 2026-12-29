@@ -4,6 +4,8 @@ import paperImg from "../assets/stickynotes/todolist1.png";
 import { useTheme } from "../themes/ThemeContext";
 import { soundManager } from '../utils/soundManager';
 import { fireTaskComplete } from '../utils/mugzyBus';
+import { useDragProps } from '../utils/deskView';
+import { forScreen } from '../utils/lightArt';
 
 const SPARKLE_EMOJIS = ["✨", "⭐", "🌟", "💫", "🎉"];
 
@@ -132,6 +134,7 @@ const ReminderPaper = ({
   layer,
   onContextMenu,
 }) => {
+  const drag = useDragProps(isSelected);
   const { themeStickyNotes, themeName, theme } = useTheme();
   const ITEMS_PER_PAPER = theme.maxItems ?? 6;
   const todoImg = themeStickyNotes.find(a => a.name.includes('todo'))?.src || paperImg;
@@ -190,6 +193,7 @@ const ReminderPaper = ({
       position={{ x, y }}
       bounds="parent"
       cancel=".nodrag"
+      {...drag}
       lockAspectRatio={true}
       enableResizing={isSelected ? {
         top: true, right: true, bottom: true, left: true,
@@ -207,7 +211,6 @@ const ReminderPaper = ({
       onMouseLeave={() => setIsHovered(false)}
       onDragStart={onSelect}
       onDragStop={(e, d) => onUpdate({ x: d.x, y: d.y, width, height })}
-      className=""
       onResizeStop={(e, dir, ref, delta, pos) =>
         onUpdate({ x: pos.x, y: pos.y, width: ref.offsetWidth, height: ref.offsetHeight })
       }
@@ -223,7 +226,7 @@ const ReminderPaper = ({
       }}>
         {/* Paper background — transparent PNG, no mesh, no borders */}
         <img
-          src={todoImg}
+          src={forScreen(todoImg)}
           alt="to-do list paper"
         style={{
           position: "absolute",

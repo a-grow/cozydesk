@@ -1,5 +1,8 @@
 import React, { useState } from "react";
 import { Rnd } from "react-rnd";
+import { useDragProps, useTouch } from "../utils/deskView";
+import { aliveOf, useMotion } from "../utils/motion";
+import Alive from "./Alive";
 
 const OVERSHOOT = 30;
 
@@ -50,8 +53,12 @@ const Sticker = ({
   interactive = false, // tap = use it, no handles; double-click = select (handles) to resize/rotate
   glow = false,        // soft teal pulse until it has been tapped once
   lit = false,         // light switched on: show the "lights on" layer
+  tag,                 // optional { title, text }: shown while selected (a plant you grew)
+  seed = 0,            // any number, so two of the same sticker don't move in step
   litSrc,              // the sticker's "lights on" layer (only its lights, brighter, same colours)
 }) => {
+  const touch = useTouch();
+  const drag = useDragProps(isSelected, isAttached);
   const [flippedX, setFlippedX] = useState(initFlippedX);
   const [flippedY, setFlippedY] = useState(initFlippedY);
   const [rotation, setRotation] = useState(initRotation);
@@ -105,6 +112,11 @@ const Sticker = ({
     window.addEventListener("pointercancel", onUp);
   };
 
+  // Small quiet movement (utils/motion.js). Not while it is being moved or turned upside down.
+  const motion = useMotion();
+  const alive = motion && !isSelected ? aliveOf(alt) : undefined;
+  const upright = !flippedY && Math.abs(((rotation % 360) + 540) % 360 - 180) < 25;
+
   const zIndex = layer != null
     ? layer
     : isBackdrop
@@ -118,6 +130,7 @@ const Sticker = ({
       bounds={undefined}
       lockAspectRatio={true}
       disableDragging={isAttached}
+      {...drag}
       enableResizing={isSelected && !isAttached ? {
         top: false, right: false, bottom: false, left: false,
         topRight: true, bottomRight: true, bottomLeft: true, topLeft: true,
@@ -131,7 +144,7 @@ const Sticker = ({
       style={{ zIndex, border: "none", boxShadow: "none", borderRadius: "8px", ...(interactive ? { cursor: "pointer" } : {}) }}
       onClick={(e) => {
         e.stopPropagation();
-        if (!interactive) onSelect();
+        if (!interactive || touch) onSelect(); // a finger has no double-click: one tap uses it AND selects it
         if (!draggedRef.current) onTap?.();
       }}
       onDoubleClick={interactive ? (e) => { e.stopPropagation(); onSelect(); } : undefined}
@@ -174,6 +187,7 @@ const Sticker = ({
             50%      { filter: drop-shadow(0 0 14px rgba(111,243,234,0.95)); }
           }`}</style>
         )}
+        <div className={alive?.sway && upright ? "al-sway" : alive?.breathe && upright ? "al-breathe" : undefined} style={{ position: "relative", width: "100%", height: "100%", "--al-deg": `${alive?.sway || 0}deg`, animationDelay: alive ? `${-(seed % 7)}s` : undefined }}>
         <img
           src={src}
           alt={alt}
@@ -210,6 +224,8 @@ const Sticker = ({
             }}
           />
         )}
+        {alive && upright && <div style={{ position: "absolute", inset: 0, transform: flippedX ? "scaleX(-1)" : undefined, pointerEvents: "none" }}><Alive what={alive} seed={seed} /></div>}
+        </div>
         {overlay}
 
         {isSelected && (
@@ -307,6 +323,7 @@ const Sticker = ({
         )}
       </div>
       </div>
+      {tag && isSelected && <div className={y < 110 ? "st-tag st-tag-low" : "st-tag"}>{tag.title}<small>{tag.text}</small></div>}
     </Rnd>
   );
 };

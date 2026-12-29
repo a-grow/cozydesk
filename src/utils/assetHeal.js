@@ -6,6 +6,7 @@
 // its file name instead. Display-only: it never changes what is saved.
 
 import { stickersByTheme } from '../themes/themeRegistry';
+import { plantSrc } from './plantArt';
 
 // Every sticky-note picture the app has ever shipped from these folders.
 const noteModules = import.meta.glob(
@@ -64,6 +65,8 @@ export function healStickerSrc(sticker, themeName) {
     const want = stem(sticker.name);
     const hit = list.find(a => stem(a.name) === want);
     if (hit) return hit.src;
+    const plant = plantSrc(sticker.name); // from the greenhouse: the same in every world
+    if (plant) return plant;
   }
   return saved;
 }

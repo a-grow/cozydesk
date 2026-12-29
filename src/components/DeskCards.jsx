@@ -3,6 +3,7 @@ import { downloadBackup } from '../utils/backupManager';
 import { backupDue, bumpDays, inSafariTab, keepStorage, later, seen, snoozeBackup } from '../utils/deskSafety';
 import { timerStore } from '../utils/timerStore';
 import { soundManager } from '../utils/soundManager';
+import { useTouch } from '../utils/deskView';
 
 // The small cards top-right. At most ONE per visit, never during the tour:
 //   safari     Safari can erase saved desks, so say it early (and once)
@@ -17,6 +18,7 @@ const btn = (main) => ({
 });
 
 export default function DeskCards({ touring, itemCount, goFullscreen }) {
+  const touch = useTouch();
   const [card, setCard] = useState(null);
   const [saved, setSaved] = useState(false);
   const count = useRef(itemCount);
@@ -35,10 +37,10 @@ export default function DeskCards({ touring, itemCount, goFullscreen }) {
       if (secs > 20 && inSafariTab() && !seen('safari')) return show('safari');
       if (secs < 45 || timerStore.getState().isRunning) return;
       if (backupDue(count.current)) return show('backup');
-      if (!seen('fullscreen') && !document.fullscreenElement) show('fullscreen');
+      if (!touch && !seen('fullscreen') && !document.fullscreenElement) show('fullscreen');
     }, 2000);
     return () => clearInterval(t);
-  }, [touring]);
+  }, [touring, touch]);
 
   if (!card || touring) return null;
 
@@ -57,12 +59,12 @@ export default function DeskCards({ touring, itemCount, goFullscreen }) {
   const CARDS = {
     safari: {
       title: 'Using Safari? Keep your desk safe',
-      text: "Safari can erase saved desks if you don't visit for about a week. Save a backup file now and then, or open CozyDesk in Chrome, Edge or Firefox.",
+      text: `Safari can erase saved desks if you don't visit for about a week. Save a backup file now and then${touch ? '.' : ', or open CozyDesk in Chrome, Edge or Firefox.'}`,
       main: ['Save a backup', save], other: 'Got it',
     },
     backup: {
       title: 'Your desk is looking lovely!',
-      text: 'It only lives on this computer. Save a backup file so you never lose it.',
+      text: 'It only lives on this device. Save a backup file so you never lose it.',
       main: ['Save a backup', save], other: 'Later',
     },
     fullscreen: {
@@ -76,9 +78,10 @@ export default function DeskCards({ touring, itemCount, goFullscreen }) {
   return (
     <div
       role="status"
+      className="cd-ui"
       onClick={(e) => e.stopPropagation()}
       style={{
-        position: 'absolute', top: '62px', right: '16px', zIndex: 400, width: '290px', boxSizing: 'border-box',
+        position: 'absolute', top: touch ? '12px' : '84px', right: '16px', zIndex: 510, width: 'min(290px, calc(100vw - 32px))', boxSizing: 'border-box',
         background: 'rgba(255,253,248,0.97)', border: '1px solid rgba(224,212,200,0.8)', borderRadius: '16px',
         boxShadow: '0 8px 26px rgba(60,40,20,0.2)', padding: '15px 17px', fontFamily: FONT, color: '#4b3b2a',
       }}

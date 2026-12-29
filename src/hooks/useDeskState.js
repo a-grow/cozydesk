@@ -3,6 +3,7 @@ import { getThemeConfig, THEME_CONFIGS } from "../themes/themeRegistry";
 import { soundManager } from '../utils/soundManager';
 import { isRestoreDone } from '../utils/backupManager';
 import { getStarterDesk } from '../utils/starterDesk';
+import { dontAsk, wasAsked } from '../utils/deskChoice';
 
 const DEFAULT_ITEMS_PER_PAPER = 6;
 
@@ -25,6 +26,7 @@ export function useDeskState({ dimensions, themeName }) {
   const [undoStack, setUndoStack]             = useState([]);
   const [redoStack, setRedoStack]             = useState([]);
   const [storageFull, setStorageFull]         = useState(false);
+  const [choosing, setChoosing]               = useState(false); // this world still asks: decorated or empty?
   const [remindersVisible, setRemindersVisible] = useState(false);
   const [remindersPos, setRemindersPos]       = useState({ xRatio: 0.35, yRatio: 0.15, wRatio: 0.22, hRatio: 0.55 });
   const [remindersLayer, setRemindersLayer]   = useState(5);
@@ -79,15 +81,7 @@ export function useDeskState({ dimensions, themeName }) {
             setCalendarEvents(sharedRaw ? JSON.parse(sharedRaw) : {});
           } catch (_) { setCalendarEvents({}); }
         }
-        // First-time visitors start with a decorated desk instead of an empty one.
-        const starter = getStarterDesk(theme, dimensions);
-        if (starter) {
-          setStickers(starter.stickers);
-          setPapers(starter.papers);
-          setReminders(starter.reminders);
-          setClocks(starter.clocks);
-          setCalendars(starter.calendars);
-        }
+        setChoosing(!wasAsked(theme));
         return;
       }
       const {
@@ -95,6 +89,10 @@ export function useDeskState({ dimensions, themeName }) {
         clocks: sCL, calendars: sCAL, calendarEvents: sCE,
         remindersVisible: sRV, remindersPos: sRP, remindersLayer: sRL,
       } = JSON.parse(saved);
+      // Someone's own desk is never asked about. Only a desk with nothing on it, and only once.
+      const inUse = [sN, sS, sP, sR, sCL, sCAL].some((l) => l?.length);
+      if (inUse) dontAsk(theme);
+      setChoosing(!inUse && !wasAsked(theme));
       const ensureLayers = (...arrays) => {
         let counter = 0;
         return arrays.map(arr => (arr || []).map(item => ({
@@ -138,7 +136,7 @@ export function useDeskState({ dimensions, themeName }) {
     // Clear all desk items
     setNotes([]); setStickers([]); setPapers([]);
     setReminders([]); setClocks([]); setCalendars([]); setCalendarEvents({});
-    setUndoStack([]); setRedoStack([]);
+    setUndoStack([]); setRedoStack([]); setChoosing(false);
 
     // Restore the new theme's previously saved desk
     loadThemeState(themeName);
@@ -408,7 +406,7 @@ const updateNote = (id, data) => {
   
 
   // ─── Stickers ─────────────────────────────────────────────────────
-  const addStickerAtPosition = useCallback((sticker, xRatio, yRatio) => {
+  const addStickerAtPosition = useCallback((sticker, xRatio, yRatio, size) => {
     soundManager.play('sfx_alert_box');
     pushUndo();
     if (sticker.name.includes('clock')) {
@@ -436,8 +434,8 @@ const updateNote = (id, data) => {
       name: sticker.name, src: sticker.src,
       xRatio: wall ? wall.xRatio : xRatio,
       yRatio: wall ? wall.yRatio : yRatio,
-      wRatio: wall ? wall.wRatio : (isCorkboard ? 0.38 : 0.11),
-      hRatio: wall ? wall.hRatio : (isCorkboard ? 0.52 : 0.14),
+      wRatio: wall ? wall.wRatio : (size?.w ?? (isCorkboard ? 0.38 : 0.11)),
+      hRatio: wall ? wall.hRatio : (size?.h ?? (isCorkboard ? 0.52 : 0.14)),
       backdrop: false,
       layer: getNextLayer(),
     }]);
@@ -687,12 +685,28 @@ const updateNote = (id, data) => {
     }
   };
 
+  // ─── Decorated or empty ───────────────────────────────────────────
+  // Puts the ready-made desk down. Only on an empty desk, and Undo takes it away again.
+  const isEmpty = !notes.length && !stickers.length && !papers.length && !clocks.length && !calendars.length;
+  const decorate = () => {
+    if (!isEmpty) return;
+    const d = getStarterDesk(themeName, dimensions);
+    if (!d) return;
+    pushUndo();
+    setStickers(d.stickers); setPapers(d.papers); setReminders(d.reminders); setClocks(d.clocks); setCalendars(d.calendars);
+  };
+  const chooseDesk = (decorated) => {
+    dontAsk(themeName);
+    setChoosing(false);
+    if (decorated) decorate();
+  };
+
   // ─── Desk-wide actions ────────────────────────────────────────────
-  const handleDeskDrop = useCallback((e) => {
+  const handleDeskDrop = useCallback((e, deskEl = e.currentTarget) => {
     e.preventDefault();
     let data;
     try { data = JSON.parse(e.dataTransfer.getData('application/json')); } catch { return; }
-    const rect = e.currentTarget.getBoundingClientRect();
+    const rect = deskEl.getBoundingClientRect();
     const xRatio = (e.clientX - rect.left) / rect.width;
     const yRatio = (e.clientY - rect.top)  / rect.height;
 
@@ -700,20 +714,21 @@ const updateNote = (id, data) => {
     else if (data.type === 'note')      addNoteAtPosition(data.src, xRatio, yRatio);
     else if (data.type === 'calendar')  addCalendarAtPosition(xRatio, yRatio);
     else                                addStickerAtPosition(data, xRatio, yRatio);
-  }, [addStickerAtPosition]);
+  }, [addStickerAtPosition, papers.length, themeName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Double-click twin of handleDeskDrop: same dispatch, but places the item at a
   // randomized near-center spot instead of a mouse position. Caps/sounds are handled
   // inside each ...AtPosition fn, so this inherits them for free.
-  const handleDeskAdd = useCallback((data) => {
+  // `around` = the middle of what a phone is showing right now, so the new thing lands in view.
+  const handleDeskAdd = useCallback((data, around = 0.475) => {
     if (!data) return;
-    const xRatio = 0.40 + Math.random() * 0.15;
+    const xRatio = Math.max(0.01, Math.min(0.85, around - 0.075 + Math.random() * 0.15));
     const yRatio = 0.30 + Math.random() * 0.15;
     if      (data.type === 'todolist')  addPaperAtPosition(xRatio, yRatio);
     else if (data.type === 'note')      addNoteAtPosition(data.src, xRatio, yRatio);
     else if (data.type === 'calendar')  addCalendarAtPosition(xRatio, yRatio);
     else                                addStickerAtPosition(data, xRatio, yRatio);
-  }, [addStickerAtPosition]);
+  }, [addStickerAtPosition, papers.length, themeName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleTidyDesk = () => {
     pushUndo();
@@ -830,6 +845,8 @@ const updateNote = (id, data) => {
     saveToSlot, loadFromSlot,
     // storage warning
     storageFull, setStorageFull,
+    // decorated or empty
+    choosing, chooseDesk, isEmpty, decorate,
     // desk-wide
     handleDeskDrop, handleDeskAdd, handleTidyDesk, clearDesk,
     // shared calendar

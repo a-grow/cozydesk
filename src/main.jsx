@@ -4,7 +4,6 @@ import { ThemeProvider } from "./themes/ThemeContext.jsx";
 import Cozykawaii from "./themes/cozykawaii.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import OnboardingFlow from "./components/OnboardingFlow.jsx";
-import SmallScreenGate from "./components/SmallScreenGate.jsx";
 import { hasAgreedToTerms, hasExistingDeskData } from "./utils/onboardingState.js";
 import './index.css';
 import { installManager } from './utils/installManager.js';
@@ -60,9 +59,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ErrorBoundary>
       <ThemeProvider>
-        <SmallScreenGate>
-          <AppGate />
-        </SmallScreenGate>
+        <AppGate />
       </ThemeProvider>
     </ErrorBoundary>
   </React.StrictMode>

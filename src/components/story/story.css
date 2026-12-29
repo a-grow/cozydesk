@@ -1,0 +1,48 @@
+/* Mugzy's talking box */
+.tb-all { position: fixed; inset: 0; z-index: 950; font-family: 'Nunito', sans-serif; color: #4b3323; touch-action: manipulation; }
+.tb-all button { font-family: inherit; border: 0; cursor: pointer; color: inherit; }
+.tb { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(820px, calc(100vw - 24px)); min-height: 158px; box-sizing: border-box; padding: 34px 30px 18px 208px; border-radius: 34px; background: #fff8ec; border: 5px solid #e0a75c; box-shadow: 0 16px 44px rgba(50, 25, 10, 0.42); display: flex; flex-direction: column; animation: tb-in 0.3s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.tb-top { bottom: auto; top: min(90px, 11vh); } /* a phone's buttons are at the bottom: don't cover what he points at */
+@keyframes tb-in { from { opacity: 0; transform: translateX(-50%) translateY(26px) scale(0.96); } }
+.tb-mugzy { position: absolute; left: 18px; bottom: 12px; width: 178px; height: 214px; object-fit: contain; object-position: bottom; transform-origin: 50% 100%; filter: drop-shadow(0 5px 7px rgba(50, 25, 10, 0.3)); animation: tb-pop 0.28s ease-out; }
+.tb-talking { animation: tb-pop 0.28s ease-out, tb-talk 0.24s ease-in-out 0.28s infinite alternate; }
+@keyframes tb-pop { from { transform: scale(0.9, 1.06); } }
+@keyframes tb-talk { to { transform: scale(1.025, 0.965); } }
+.tb-name { position: absolute; left: 208px; top: -23px; padding: 5px 22px; border-radius: 20px; background: #e98b2d; color: #fff; font-size: 19px; font-weight: 800; box-shadow: 0 4px 10px rgba(50, 25, 10, 0.25); }
+.tb-text { flex: 1; margin: 0; font-size: 24px; font-weight: 700; line-height: 1.38; }
+.tb-key { color: #c9501c; font-weight: 800; }
+.tb-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+.tb-foot { display: flex; justify-content: flex-end; align-items: center; gap: 14px; min-height: 44px; margin-top: 6px; }
+.tb-all .tb-next { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 24px; border-radius: 26px; background: #f6b23c; color: #3a2010; font-size: 18px; font-weight: 800; white-space: nowrap; box-shadow: inset 0 -4px 0 #da8f1f; transition: opacity 0.2s; }
+.tb-all .tb-next:hover { filter: brightness(1.06); }
+.tb-next span { font-size: 15px; animation: tb-hop 0.7s ease-in-out infinite alternate; }
+@keyframes tb-hop { from { transform: translateY(-2px); } to { transform: translateY(4px); } }
+.tb-wait { opacity: 0; }
+.tb-empty { min-height: 12px; margin: 0; }
+.tb-hand svg, .tb-hand b { cursor: pointer; }
+.tb-walk { position: absolute; object-fit: contain; object-position: bottom; transform-origin: 50% 100%; filter: drop-shadow(0 5px 7px rgba(50, 25, 10, 0.3)); }
+.tb-clear.tb-ring { box-shadow: none; }
+.tb-hand b { position: absolute; left: 50%; top: 100%; width: 156px; box-sizing: border-box; padding: 7px 8px; border-radius: 16px; background: #fff8ec; color: #4b3323; font-size: 16px; font-weight: 800; line-height: 1.2; text-align: center; box-shadow: 0 4px 12px rgba(30, 14, 6, 0.35); }
+body.cozy-talking .gd-say { visibility: hidden; }
+.tb-all button:focus-visible { outline: 3px solid #3a2010; outline-offset: 2px; }
+.tb-ring { position: absolute; border-radius: 36px; box-shadow: 0 0 0 200vmax rgba(38, 20, 10, 0.56); pointer-events: none; transition: left 0.35s ease, top 0.35s ease, width 0.35s ease, height 0.35s ease; }
+.tb-ring::after { content: ''; position: absolute; inset: -5px; border-radius: 41px; border: 5px solid #ffb23c; box-shadow: 0 0 0 6px rgba(255, 214, 130, 0.45), 0 0 36px 8px rgba(255, 200, 90, 0.6); animation: tb-ring 0.9s ease-in-out infinite alternate; }
+/* The same soft dark while nothing is pointed at. */
+.tb-shade { position: absolute; inset: 0; background: rgba(38, 20, 10, 0.56); pointer-events: none; }
+.tb-fade { animation: tb-dim 0.5s ease-out; }
+@keyframes tb-dim { from { opacity: 0; } }
+@keyframes tb-ring { to { transform: scale(1.02); } }
+.tb-hand { position: absolute; z-index: 1; line-height: 0; pointer-events: none; }
+.tb-hand svg { filter: drop-shadow(0 4px 6px rgba(30, 14, 6, 0.4)); animation: tb-tap 0.75s ease-in-out infinite alternate; }
+@keyframes tb-tap { from { transform: translateY(9px); } to { transform: translateY(-3px); } }
+
+@media (max-width: 640px) {
+  .tb.tb-top { bottom: auto; }
+  .tb { padding: 26px 18px 10px 116px; min-height: 184px; border-radius: 28px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .tb-mugzy { left: 6px; width: 104px; height: 136px; }
+  .tb-name { left: 116px; }
+  .tb-text { font-size: 19px; }
+  .tb-foot { min-height: 40px; }
+  .tb-all .tb-next { min-height: 44px; font-size: 16.5px; padding: 0 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .tb, .tb-mugzy, .tb-next span, .tb-ring, .tb-ring::after, .tb-shade, .tb-hand svg { animation: none; transition: none; } }

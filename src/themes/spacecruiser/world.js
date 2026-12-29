@@ -19,7 +19,7 @@ import space3 from '../../assets/music/spacecruiser-geoffharvey-planetarium-3309
 import space4 from '../../assets/music/spacecruiser-geoffharvey-starfleet-command-150605.mp3';
 
 // Sounds — filenames keep the source name (Pixabay / freesound). Never rename.
-import spaceAmbience from './sounds/spacecruiser-ambience-bretbernhoft-space-flight-10-422488.mp3';
+// (the cabin hum, spacecruiser-ambience-bretbernhoft-space-flight-10-422488.mp3, is loaded by utils/ambienceManager.js)
 import spaceBeep from './sounds/spacecruiser-beep-freesound_community-beeps-107839.mp3';
 
 // Food machine — what it can make (generator/ = only made by the machine, not in the sticker panel).
@@ -102,8 +102,8 @@ const config = {
       inactive: { bg: '#fff', color: '#2f9f9a', border: '#2f9f9a' },
     },
   },
-  // Quiet cabin hum, looped while this world is open (follows the Sound Effects switch).
-  ambience: spaceAmbience,
+  // Quiet cabin hum while this world is open (utils/ambienceManager.js).
+  ambience: { sound: 'ship', volume: 0.45, when: 'always' },
   // Sound played when a sticker is tapped (sticker file name → sound).
   stickerSounds: {
     'spacecruiser-wallart-panel-buttons.webp': spaceBeep,

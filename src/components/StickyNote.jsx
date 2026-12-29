@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { Rnd } from "react-rnd";
 import defaultNoteImg from "../assets/stickynotes/stickynotecozyyellow.png";
 import { useTheme } from "../themes/ThemeContext";
+import { useDragProps } from '../utils/deskView';
+import { forScreen } from '../utils/lightArt';
 import { soundManager } from '../utils/soundManager';
 
 
@@ -31,6 +33,7 @@ const StickyNote = ({
   layer,
   onContextMenu,
 }) => {
+  const drag = useDragProps(isSelected, isAttached);
   const { themeStickyNotes, themeName, theme } = useTheme();
   const stickyNoteAssets = themeStickyNotes.filter(a => !a.name.includes('todo'));
   const [text, setText] = useState(initialText);
@@ -91,6 +94,7 @@ const StickyNote = ({
       cancel=".nodrag"
       lockAspectRatio={true}
       disableDragging={isAttached}
+      {...drag}
       enableResizing={isSelected && !isAttached ? {
         top: true, right: true, bottom: true, left: true,
         topRight: true, bottomRight: true, bottomLeft: true, topLeft: true
@@ -104,7 +108,7 @@ const StickyNote = ({
       style={{
         zIndex: isPinned ? 450 : (layer != null ? layer : 5),
         borderRadius: "8px",
-        border: "none"
+        border: "none",
       }}
       onClick={(e) => {
         e.stopPropagation();
@@ -137,7 +141,7 @@ const StickyNote = ({
         transition: isHovered && !isSelected ? "transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)" : "none",
       }}>
         <img
-          src={src || defaultNoteImg}
+          src={forScreen(src || defaultNoteImg)}
           alt="Sticky Note"
           style={{
             width: "100%",

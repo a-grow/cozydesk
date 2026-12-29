@@ -1,0 +1,41 @@
+/* Mugzy reads while you focus (MugzyReading.jsx). Only transforms move, so it is light for a phone too. */
+.mr { position: absolute; left: 50%; bottom: 0; height: 100%; aspect-ratio: 793 / 848; transform: translateX(-50%); filter: drop-shadow(0 5px 8px rgba(30, 16, 10, 0.35)); }
+.mr img, .mr svg, .mr div { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mr svg { clip-path: polygon(0 0, 100% 0, 100.00% 55.42%, 53.97% 57.55%, 36.70% 62.62%, 20.18% 57.31%, 0.00% 55.42%); } /* the page never shows below the book */
+.mr-cup { transform-origin: 41.61% 66.04%; animation: mr-nod 7s ease-in-out infinite; }
+@keyframes mr-nod { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1.1deg) translateY(0.35%); } }
+.mr-steam { transform-origin: 46.41% 16.51%; animation: mr-steam 4.4s ease-in-out infinite; }
+@keyframes mr-steam { 0%, 100% { transform: rotate(-5deg) scale(1, 0.96); } 50% { transform: rotate(6deg) scale(0.95, 1.05); } }
+.mr-foot { transform-origin: 25.60% 76.89%; animation: mr-foot 13s ease-in-out 3s infinite; }
+@keyframes mr-foot { 0%, 24%, 100% { transform: none; } 4%, 12%, 20% { transform: rotate(9deg); } 8%, 16% { transform: rotate(-2deg); } }
+/* The eyes stay inside the glasses. He reads a line, jumps back, reads the next; once per round he looks up at you. */
+.mr-l { clip-path: ellipse(6.68% 6.25% at 31.21% 47.41%); }
+.mr-r { clip-path: ellipse(6.68% 6.25% at 52.08% 46.17%); }
+.mr-look { animation: mr-look 27s infinite; }
+@keyframes mr-look {
+  0.0% { transform: translate(-1.64%, 1.30%); animation-timing-function: linear; }
+  8.4% { transform: translate(0.63%, 1.30%); animation-timing-function: ease-out; }
+  9.4% { transform: translate(-1.64%, 1.56%); animation-timing-function: linear; }
+  17.8% { transform: translate(0.63%, 1.56%); animation-timing-function: ease-out; }
+  18.8% { transform: translate(-1.64%, 1.82%); animation-timing-function: linear; }
+  27.2% { transform: translate(0.63%, 1.82%); animation-timing-function: ease-out; }
+  28.2% { transform: translate(-1.64%, 1.30%); animation-timing-function: linear; }
+  36.6% { transform: translate(0.63%, 1.30%); animation-timing-function: ease-out; }
+  37.6% { transform: translate(-1.64%, 1.56%); animation-timing-function: linear; }
+  46.0% { transform: translate(0.63%, 1.56%); animation-timing-function: ease-out; }
+  47.0% { transform: translate(-1.64%, 1.82%); animation-timing-function: linear; }
+  55.4% { transform: translate(0.63%, 1.82%); animation-timing-function: ease-out; }
+  56.4% { transform: translate(-1.64%, 1.30%); animation-timing-function: linear; }
+  64.8% { transform: translate(0.63%, 1.30%); animation-timing-function: ease-out; }
+  65.8% { transform: translate(-1.64%, 1.56%); animation-timing-function: linear; }
+  74.2% { transform: translate(0.63%, 1.56%); animation-timing-function: ease-out; }
+  75.2% { transform: translate(-1.64%, 1.82%); animation-timing-function: linear; }
+  83.6% { transform: translate(0.63%, 1.82%); animation-timing-function: ease-out; }
+  86.1% { transform: translate(0.63%, 1.65%); animation-timing-function: ease-in-out; }
+  88%, 96% { transform: translate(0.00%, -0.24%); animation-timing-function: ease-in-out; }
+  100% { transform: translate(-1.64%, 1.30%); }
+}
+.mr-lens img { animation: mr-blink 5.3s infinite; }
+.mr-l img { transform-origin: 33.80% 48.11%; }
+.mr-r img { transform-origin: 51.07% 46.93%; }
+@keyframes mr-blink { 0%, 95.5%, 100% { transform: none; } 97%, 98.2% { transform: scale(1.12, 0.13); } }

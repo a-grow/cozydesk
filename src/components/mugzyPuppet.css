@@ -1,0 +1,89 @@
+/* Standing Mugzy (MugzyPuppet.jsx): parts of his own drawings, moved like a paper puppet. Only transforms and opacity. */
+.mp { position: absolute; left: 50%; bottom: 0; height: 106%; aspect-ratio: 368 / 461; transform: translateX(-50%); filter: drop-shadow(0 5px 8px rgba(30, 16, 10, 0.35)); }
+.mp img, .mp svg, .mp div { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mp .mp-hop, .mp .mp-body { transform-origin: 45.6% 99%; }
+.mp .mp-body { transform-origin: 45.6% 78%; }
+.mp .mp-armL { transform-origin: 14.9% 62.3%; }
+.mp .mp-armR { transform-origin: 76.6% 60.3%; }
+.mp .mp-legL { transform-origin: 35.6% 78%; }
+.mp .mp-legR { transform-origin: 57.3% 78%; }
+.mp .mp-steam { transform-origin: 43.5% 18.4%; animation: mp-steam 4.2s ease-in-out infinite; }
+.mp .mp-eyeL { transform-origin: 32.3% 49.6%; }
+.mp .mp-eyeR { transform-origin: 58% 49%; }
+@keyframes mp-steam { 0%, 100% { transform: rotate(-5deg) scale(1, 0.95); } 50% { transform: rotate(7deg) scale(0.95, 1.06); } }
+
+/* which eyes, which mouth */
+.mp .mp-happy, .mp .mp-asleep, .mp .mp-smile, .mp .mp-talk, .mp .mp-laugh, .mp .mp-yawn, .mp .mp-z { opacity: 0; }
+.mp-idle .mp-smile, .mp-nap .mp-smile, .mp-wave .mp-laugh, .mp-dance .mp-laugh, .mp-yay .mp-laugh, .mp-giggle .mp-laugh, .mp-stretch .mp-yawn { opacity: 1; }
+.mp-dance .mp-happy, .mp-yay .mp-happy, .mp-giggle .mp-happy, .mp-stretch .mp-asleep, .mp-nap .mp-asleep, .mp-nap .mp-z { opacity: 1; }
+.mp-dance .mp-open, .mp-yay .mp-open, .mp-giggle .mp-open, .mp-stretch .mp-open, .mp-nap .mp-open { opacity: 0; }
+
+/* idle: breathes, looks around, blinks, shifts his weight */
+.mp-idle .mp-body { animation: mp-breathe 3.6s ease-in-out infinite; }
+@keyframes mp-breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.018, 0.982); } }
+.mp-idle .mp-hop { animation: mp-shift 13s ease-in-out infinite; }
+@keyframes mp-shift { 0%, 30%, 100% { transform: none; } 36%, 58% { transform: rotate(-2.2deg); } 64%, 80% { transform: none; } 86%, 94% { transform: rotate(1.8deg); } }
+.mp-idle .mp-armL { animation: mp-swayL 3.6s ease-in-out infinite; }
+.mp-idle .mp-armR { animation: mp-swayR 3.6s ease-in-out infinite; }
+@keyframes mp-swayL { 50% { transform: rotate(6deg); } }
+@keyframes mp-swayR { 50% { transform: rotate(-6deg); } }
+.mp-idle .mp-look { animation: mp-look 13s ease-in-out infinite; }
+@keyframes mp-look { 0%, 28%, 100% { transform: none; } 32%, 46% { transform: translate(-2.4%, 0.5%); } 49%, 60% { transform: translate(-2.2%, -1.1%); } 65%, 82% { transform: none; } 86%, 95% { transform: translate(2%, 0.4%); } }
+.mp-idle .mp-eyeL, .mp-idle .mp-eyeR, .mp-wave .mp-eyeL, .mp-wave .mp-eyeR { animation: mp-blink 4.1s infinite; }
+@keyframes mp-blink { 0%, 94%, 100% { transform: none; } 95.8%, 97.2% { transform: scale(1.15, 0.1); } }
+
+/* wave: hello, and talking for a moment */
+.mp-wave .mp-armL { animation: mp-wave 0.62s ease-in-out infinite alternate; }
+@keyframes mp-wave { from { transform: rotate(104deg); } to { transform: rotate(140deg); } }
+.mp-wave .mp-hop { animation: mp-lean 1.24s ease-in-out infinite; }
+@keyframes mp-lean { 0%, 100% { transform: rotate(2deg); } 50% { transform: rotate(4deg) scale(1.01, 0.99); } }
+.mp-wave .mp-laugh { animation: mp-chat 0.36s step-end infinite; }
+.mp-wave .mp-talk { animation: mp-chat 0.36s step-end -0.18s infinite; }
+@keyframes mp-chat { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+/* giggle: you pressed him */
+.mp-giggle .mp-hop { animation: mp-giggle 0.2s ease-in-out infinite alternate; }
+@keyframes mp-giggle { from { transform: rotate(-3deg) translateY(0.6%) scale(1.03, 0.97); } to { transform: rotate(3deg) translateY(-0.6%) scale(0.98, 1.02); } }
+.mp-giggle .mp-armL { animation: mp-tummyL 0.2s ease-in-out infinite alternate; }
+.mp-giggle .mp-armR { animation: mp-tummyR 0.2s ease-in-out infinite alternate; }
+@keyframes mp-tummyL { from { transform: rotate(-30deg); } to { transform: rotate(-40deg); } }
+@keyframes mp-tummyR { from { transform: rotate(30deg); } to { transform: rotate(40deg); } }
+
+/* yay: one happy jump with both arms up */
+.mp-yay .mp-hop { animation: mp-jump 0.55s cubic-bezier(0.3, 0, 0.6, 1) 2; }
+@keyframes mp-jump { 0%, 100% { transform: scale(1.09, 0.9); } 22% { transform: scale(0.95, 1.07); } 50% { transform: translateY(-11%) scale(0.98, 1.03); } 80% { transform: scale(0.97, 1.05); } }
+.mp-yay .mp-armL { transform: rotate(126deg) scaleY(1.06); }
+.mp-yay .mp-armR { transform: rotate(-132deg) scaleY(1.06); }
+.mp-yay .mp-legL { transform: rotate(10deg); }
+.mp-yay .mp-legR { transform: rotate(-10deg); }
+
+/* dance: a plant bloomed, or a session is done */
+.mp-dance .mp-hop { animation: mp-step 1.12s ease-in-out infinite; }
+@keyframes mp-step { 0%, 100% { transform: translateX(-5%) rotate(-7deg) scale(1.03, 0.97); } 25% { transform: translateY(-6%) scale(0.98, 1.03); } 50% { transform: translateX(5%) rotate(7deg) scale(1.03, 0.97); } 75% { transform: translateY(-6%) scale(0.98, 1.03); } }
+.mp-dance .mp-armL { animation: mp-dL 1.12s ease-in-out infinite; }
+.mp-dance .mp-armR { animation: mp-dR 1.12s ease-in-out infinite; }
+@keyframes mp-dL { 0%, 100% { transform: rotate(130deg); } 50% { transform: rotate(38deg); } }
+@keyframes mp-dR { 0%, 100% { transform: rotate(-38deg); } 50% { transform: rotate(-134deg); } }
+.mp-dance .mp-legL { animation: mp-kL 1.12s ease-in-out infinite; }
+.mp-dance .mp-legR { animation: mp-kR 1.12s ease-in-out infinite; }
+@keyframes mp-kL { 0%, 25%, 75%, 100% { transform: none; } 50% { transform: rotate(34deg) translateY(-3%); } }
+@keyframes mp-kR { 25%, 50%, 75% { transform: none; } 0%, 100% { transform: rotate(-34deg) translateY(-3%); } }
+
+/* stretch: the break begins. Arms up, a big yawn, then he dozes */
+.mp-stretch .mp-body { animation: mp-tall 3.4s ease-in-out both; }
+@keyframes mp-tall { 0%, 100% { transform: none; } 18% { transform: scale(1.04, 0.95); } 45%, 72% { transform: scale(0.955, 1.065); } }
+.mp-stretch .mp-armL { animation: mp-upL 3.4s ease-in-out both; }
+.mp-stretch .mp-armR { animation: mp-upR 3.4s ease-in-out both; }
+@keyframes mp-upL { 0%, 100% { transform: none; } 18% { transform: rotate(-14deg); } 45% { transform: rotate(128deg) scaleY(1.1); } 58% { transform: rotate(136deg) scaleY(1.14); } 72% { transform: rotate(128deg) scaleY(1.1); } }
+@keyframes mp-upR { 0%, 100% { transform: none; } 18% { transform: rotate(14deg); } 45% { transform: rotate(-134deg) scaleY(1.1); } 58% { transform: rotate(-142deg) scaleY(1.14); } 72% { transform: rotate(-134deg) scaleY(1.1); } }
+.mp-stretch .mp-yawn { transform-origin: 42.4% 60%; animation: mp-yawn 3.4s ease-in-out both; }
+@keyframes mp-yawn { 0%, 100% { transform: scale(0.35, 0.18); } 40%, 72% { transform: scale(1.25, 1.35); } }
+
+/* nap: until the break is over */
+.mp-nap .mp-hop { animation: mp-doze 5.2s ease-in-out infinite; }
+@keyframes mp-doze { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-5.6deg) scale(1.02, 0.975); } }
+.mp .mp-z { font: 800 16px 'Nunito', sans-serif; color: #fffaf1; text-shadow: 0 0 3px #3a2010, 0 0 3px #3a2010, 0 1px 2px #3a2010; }
+.mp .mp-z i { position: absolute; left: 4%; top: 12%; font-style: normal; opacity: 0; animation: mp-z 5.2s linear infinite; }
+.mp .mp-z i:nth-child(2) { animation-delay: 1.7s; }
+.mp .mp-z i:nth-child(3) { animation-delay: 3.4s; }
+@keyframes mp-z { 0% { opacity: 0; transform: translate(10px, 8px) scale(0.6); } 20% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-14px, -30px) scale(1.15); } }

@@ -12,6 +12,12 @@ import kawaii1 from '../../assets/music/kawaii-cavnai-Mossy Tea Picnic.mp3';
 import kawaii2 from '../../assets/music/kawaii-bluelike_u-5-strawberry-mousse-cute-bgm-274668.mp3';
 import kawaii3 from '../../assets/music/kawaii-ruminamusic-magical-burger-town-cute-fantasy-pop-background-music-386974.mp3';
 import kawaii4 from '../../assets/music/kawaii-cavnai-Mochi Tea Party.mp3';
+import kawaii5 from '../../assets/music/kawaii-lofi_nemuko-lofi-222194.mp3';
+import kawaii6 from '../../assets/music/kawaii-lofi_nemuko-lofi-218436.mp3';
+import kawaii7 from '../../assets/music/kawaii-lofi_nemuko-lofi-218275.mp3';
+import kawaii8 from '../../assets/music/kawaii-lofi_nemuko-kawaii-lofi-217666.mp3';
+import kawaii9 from '../../assets/music/kawaii-lofi_nemuko-kawaii-lofi-217665.mp3';
+import kawaii10 from '../../assets/music/kawaii-lofi_nemuko-kawaiilofi-215774.mp3';
 
 // Desk look & widgets (colors, sizes, to-do paper, calendar, clock).
 const config = {
@@ -72,6 +78,6 @@ export default {
   gumroadUrl: null,
   flavor: null,
   backgroundImage: cozyBackground,
-  music: [kawaii1, kawaii2, kawaii3, kawaii4],
+  music: [kawaii1, kawaii5, kawaii7, kawaii2, kawaii8, kawaii10, kawaii3, kawaii6, kawaii4, kawaii9],
   config,
 };

@@ -131,7 +131,7 @@ export default function SavedDesksSection({ themeName, onLoad, screen = 'load' }
       <>
       {/* ── Backup warning + actions ── */}
       <div style={{ fontFamily: FONT, fontSize: '0.85rem', lineHeight: 1.5, color: 'var(--sb-heading)', marginBottom: '8px' }}>
-        Your desks live only on this computer. A backup file keeps them all safe, and lets you
+        Your desks live only on this device. A backup file keeps them all safe, and lets you
         move them to a new one.
       </div>
       <div style={{ display: 'flex', gap: '5px', marginBottom: '6px' }}>

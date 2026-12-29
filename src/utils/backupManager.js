@@ -6,6 +6,8 @@
 const PREFIX = 'cozydesk';
 const BACKUP_MARKER = 'cozydesk-backup';
 const UNLOCK_KEY = 'cozydesk_unlocked';
+const GARDEN_KEY = 'cozydesk_garden';
+const LOG_KEY = 'cozydesk_focus_log';
 
 // Set once a restore has been written. Until the page reloads, the desk must NOT autosave —
 // otherwise the desk still on screen overwrites the restored copy of the current world.
@@ -25,6 +27,28 @@ function mergeUnlocks(currentRaw, backupRaw) {
   const merged = { ...b, ...a };
   for (const k of Object.keys(b)) if (b[k] === true) merged[k] = true;
   return JSON.stringify(merged);
+}
+
+// Plants are never lost by a restore either: a backup from before the greenhouse, or with fewer plants,
+// must not take away the ones in this browser. Unreadable = keep what the backup has.
+function mergeGarden(currentRaw, backupRaw) {
+  const parse = (raw) => {
+    try { const o = JSON.parse(raw); return o && Array.isArray(o.got) ? o : null; } catch { return null; }
+  };
+  const a = parse(currentRaw), b = parse(backupRaw);
+  if (!a || !b) return a ? currentRaw : backupRaw;
+  const [more, less] = b.got.length >= a.got.length ? [b, a] : [a, b];
+  return JSON.stringify({ ...more, when: { ...less.when, ...more.when }, got: [...more.got, ...less.got.filter((id) => !more.got.includes(id))] });
+}
+
+// Focus minutes: per day, the higher number wins.
+function mergeLog(currentRaw, backupRaw) {
+  const parse = (raw) => { try { const o = JSON.parse(raw); return o?.days && typeof o.days === 'object' ? o : null; } catch { return null; } };
+  const a = parse(currentRaw), b = parse(backupRaw);
+  if (!a || !b) return a ? currentRaw : backupRaw;
+  const days = { ...b.days };
+  for (const [d, s] of Object.entries(a.days)) days[d] = Math.max(Number(s) || 0, Number(days[d]) || 0);
+  return JSON.stringify({ ...b, days });
 }
 
 // True if there is any saved CozyDesk data worth backing up.
@@ -116,6 +140,12 @@ export function restoreFromFile(file) {
         for (const [key, value] of entries) localStorage.setItem(key, value);
         if (snapshot[UNLOCK_KEY]) {
           localStorage.setItem(UNLOCK_KEY, mergeUnlocks(snapshot[UNLOCK_KEY], localStorage.getItem(UNLOCK_KEY)));
+        }
+        if (snapshot[GARDEN_KEY]) {
+          localStorage.setItem(GARDEN_KEY, mergeGarden(snapshot[GARDEN_KEY], localStorage.getItem(GARDEN_KEY)));
+        }
+        if (snapshot[LOG_KEY]) {
+          localStorage.setItem(LOG_KEY, mergeLog(snapshot[LOG_KEY], localStorage.getItem(LOG_KEY)));
         }
       } catch {
         // Put everything back exactly as it was before the restore started.

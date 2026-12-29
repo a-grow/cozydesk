@@ -1,0 +1,219 @@
+/* The layout around the desk (DeskShell.jsx). Colours come from each world's modalTheme.
+   The Start button is always the same honey amber, in every world. */
+:root { --cd-safe-bottom: env(safe-area-inset-bottom, 0px); }
+html, body { overscroll-behavior: none; }
+body { height: 100dvh; }
+
+.cd-shell { position: absolute; inset: 0; z-index: 500; pointer-events: none; font-family: 'Nunito', sans-serif; color: var(--cd-text); }
+.cd-shell > *, .cd-sheet > * { pointer-events: auto; }
+/* index.css has a global reset for every button, so ours start from zero here. */
+.cd-shell button:not(.sb-install-btn) { font-family: inherit; color: inherit; border: 0; margin: 0; padding: 0; background: none; cursor: pointer; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.cd-shell button:focus-visible { outline: 3px solid #f6b23c; outline-offset: 2px; }
+
+/* ── Time + Start Focus ── */
+.cd-shell .cd-focus { box-sizing: border-box; display: flex; align-items: center; gap: 16px; background: var(--cd-bg); }
+.cd-shell .cd-focus-bar {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  height: 68px; padding: 0 10px 0 14px; border-radius: 34px; border: 1px solid var(--cd-line);
+  box-shadow: 0 8px 22px rgba(30, 16, 10, 0.32); transition: height 0.4s ease, opacity 0.6s ease;
+}
+.cd-shell button.cd-time { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; padding: 8px 10px; border-radius: 16px; }
+.cd-more { display: inline-block; width: 8px; height: 8px; margin: 0 2px 0 11px; border: solid var(--cd-soft); border-width: 0 3px 3px 0; border-radius: 1px; transform: rotate(45deg); vertical-align: 0.24em; }
+.cd-shell button.cd-time:hover { background: var(--cd-head); }
+.cd-say { display: flex; flex-direction: column; gap: 3px; min-width: 172px; font-size: 14px; line-height: 1.25; }
+.cd-say strong { font-size: 16px; font-weight: 800; }
+.cd-say > span { color: var(--cd-soft); font-weight: 700; }
+/* How far the plant is: a thin green line that fills slowly. */
+.cd-grown { display: block; height: 5px; margin-top: 3px; border-radius: 3px; background: var(--cd-head); box-shadow: inset 0 0 0 1px var(--cd-line); overflow: hidden; }
+.cd-grown b { display: block; height: 100%; border-radius: 3px; background: #74ad5a; transform-origin: 0 50%; transition: transform 1s linear; }
+.cd-shell button.cd-start {
+  height: 50px; padding: 0 26px; border-radius: 25px; background: #f6b23c; color: #3a2010; font-size: 18px; font-weight: 800; white-space: nowrap;
+  box-shadow: inset 0 -4px 0 #da8f1f; transition: filter 0.15s, transform 0.1s;
+}
+.cd-shell button.cd-start:hover { filter: brightness(1.05); }
+.cd-shell button.cd-start:active { transform: translateY(2px); }
+.cd-shell button.cd-pause { background: var(--cd-head); color: var(--cd-text); box-shadow: inset 0 0 0 2px var(--cd-line); }
+.cd-shell button.cd-mini { width: 42px; height: 42px; margin: 0 -6px 0 -8px; border-radius: 50%; display: grid; place-items: center; color: var(--cd-soft); }
+.cd-shell button.cd-mini:hover, .cd-shell button.cd-mini[aria-pressed=true] { background: var(--cd-head); color: inherit; }
+@media (max-width: 900px) { .cd-shell button.cd-mini { display: none; } }
+.cd-start-glow { animation: cd-glow 1.8s ease-in-out infinite; }
+@keyframes cd-glow { 50% { box-shadow: inset 0 -4px 0 #da8f1f, 0 0 0 7px rgba(246, 178, 60, 0.35), 0 0 26px rgba(255, 205, 100, 0.8); } }
+.cd-shell button.cd-plain { font-size: 14px; font-weight: 700; color: var(--cd-soft); text-decoration: underline; text-underline-offset: 3px; padding: 8px; }
+
+.cd-lengths { width: 292px; box-sizing: border-box; max-height: min(620px, calc(100dvh - 120px)); overflow-y: auto; scrollbar-width: thin; position: absolute; top: calc(100% + 10px); left: 0; padding: 14px 16px 8px; border-radius: 20px; background: var(--cd-bg); border: 1px solid var(--cd-line); box-shadow: 0 10px 28px rgba(30, 16, 10, 0.36); z-index: 3; }
+.cd-len { display: grid; grid-template-columns: 1fr 40px 52px 40px 30px; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 15px; font-weight: 800; }
+.cd-shell button.cd-step { width: 40px; height: 40px; border-radius: 50%; background: var(--cd-head); font-size: 20px; font-weight: 800; }
+.cd-len input { width: 100%; box-sizing: border-box; border: 0; background: none; color: inherit; text-align: center; font: 800 20px 'Nunito', sans-serif; appearance: textfield; -moz-appearance: textfield; }
+.cd-len input::-webkit-inner-spin-button { display: none; }
+.cd-min { font-size: 13px; color: var(--cd-soft); }
+
+.cd-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 8px; }
+.cd-shell .cd-presets button, .cd-shell .cd-from button { padding: 8px 4px; border-radius: 14px; background: var(--cd-head); font-size: 14px; font-weight: 800; }
+.cd-shell .cd-presets button[aria-pressed='true'], .cd-shell .cd-from button[aria-checked='true'] { background: #f6b23c; color: #3a2010; }
+.cd-week { margin: 10px 0 4px; padding-top: 12px; border-top: 1px solid var(--cd-line); }
+.cd-week p { margin: 0 0 8px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.cd-week > div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 74px; }
+.cd-week > div span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-height: 0; font-size: 12px; font-weight: 700; color: var(--cd-soft); }
+.cd-week i { width: 100%; min-height: 0; border-radius: 6px; background: #7fb560; flex: none; max-height: calc(100% - 20px); }
+.cd-week .cd-today { color: var(--cd-text); }
+
+/* ── Music and sounds ── */
+.cd-shell .cd-panel-music { width: 340px; }
+.cd-player { padding: 14px; border-radius: 18px; background: var(--cd-head); }
+.cd-song { text-align: center; line-height: 1.3; }
+.cd-song strong { display: block; font-size: 17px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-song span { font-size: 13.5px; font-weight: 600; color: var(--cd-soft); }
+.cd-keys { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 10px 0; }
+.cd-shell .cd-keys button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.cd-shell .cd-keys button:hover { background: var(--cd-bg); }
+.cd-shell .cd-keys .cd-play, .cd-shell .cd-keys .cd-play:hover { width: 54px; height: 54px; background: #f6b23c; color: #3a2010; }
+.cd-vol { display: flex; align-items: center; gap: 8px; }
+.cd-shell .cd-vol button { width: 36px; height: 36px; display: grid; place-items: center; flex: none; }
+.cd-slide { flex: 1; min-width: 0; height: 28px; margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; }
+.cd-slide::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #e8982e var(--v), rgba(140, 115, 90, 0.35) var(--v)); }
+.cd-slide::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(140, 115, 90, 0.35); }
+.cd-slide::-moz-range-progress { height: 6px; border-radius: 3px; background: #e8982e; }
+.cd-slide::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+.cd-slide::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+.cd-slide:focus-visible { outline: 3px solid #f6b23c; border-radius: 10px; }
+.cd-from { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; margin-top: 10px; }
+.cd-shell .cd-from button { background: var(--cd-bg); font-size: 13px; }
+.cd-own { margin-top: 10px; font-size: 14px; font-weight: 700; }
+.cd-own > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cd-own > div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-shell .cd-own > div button { width: 34px; height: 34px; flex: none; display: grid; place-items: center; }
+.cd-shell .cd-own .cd-add { width: 100%; padding: 11px; margin-top: 6px; border: 2px dashed var(--cd-soft); font-size: 14.5px; font-weight: 800; }
+.cd-own p { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; color: var(--cd-soft); text-align: center; }
+.cd-around { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cd-sound { border-radius: 16px; background: var(--cd-head); padding: 2px 10px; }
+.cd-shell .cd-sound button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 13.5px; font-weight: 800; line-height: 1.15; }
+.cd-sound svg { flex: none; color: var(--cd-soft); }
+.cd-sound .cd-slide { width: 100%; margin-top: -6px; display: block; }
+.cd-shell .cd-sound-on { box-shadow: inset 0 0 0 2px #f0a030; }
+.cd-sound-on svg { color: #e8982e; }
+.cd-panel-music hr { border: 0; border-top: 1px solid var(--cd-line); margin: 14px 0 6px; }
+
+/* ── Round buttons ── */
+.cd-rail { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 9px; transition: opacity 0.6s ease, transform 0.4s ease; }
+.cd-shell button.cd-tool { width: 70px; height: 66px; border-radius: 20px; background: var(--cd-bg); border: 1px solid var(--cd-line); box-shadow: 0 5px 14px rgba(30, 16, 10, 0.28); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: transform 0.15s ease; }
+.cd-tool span { font-size: 12.5px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.cd-tool svg { color: var(--cd-soft); }
+.cd-rail .cd-tool:hover { transform: scale(1.06); }
+.cd-shell button.cd-active { background: #f6b23c; color: #3a2010; }
+.cd-active svg { color: #3a2010; }
+.cd-shell button.cd-tuck { position: absolute; left: 0; top: calc(50% + 200px); width: 26px; height: 40px; border-radius: 0 14px 14px 0; background: var(--cd-bg); color: var(--cd-soft); box-shadow: 0 3px 10px rgba(30, 16, 10, 0.28); display: flex; align-items: center; justify-content: center; opacity: 0.85; transition: opacity 0.6s ease; }
+.cd-corner { position: absolute; top: 24px; right: 18px; display: flex; gap: 8px; transition: opacity 0.6s ease; }
+.cd-shell button.cd-round { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--cd-bg); border: 1px solid var(--cd-line); color: var(--cd-soft); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(30, 16, 10, 0.26); }
+.cd-shell button.cd-round:hover:not(:disabled) { color: var(--cd-text); }
+.cd-shell button.cd-round:disabled { cursor: default; color: var(--cd-line); }
+
+.cd-hidden .cd-rail { opacity: 0; pointer-events: none; transform: translate(-90px, -50%); }
+.cd-hidden .cd-corner { opacity: 0; pointer-events: none; }
+.cd-quiet .cd-rail, .cd-quiet .cd-corner, .cd-quiet .cd-tuck { opacity: 0; }
+.cd-quiet .cd-focus-bar { opacity: 0.9; }
+
+/* ── Panels ── */
+.cd-panel { position: absolute; left: 96px; top: 100px; width: 330px; max-height: calc(100% - 124px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 24px; background: var(--cd-bg); border: 1px solid var(--cd-line); box-shadow: 0 14px 40px rgba(30, 16, 10, 0.4); overflow: hidden; animation: cd-in 0.22s ease-out; }
+.cd-wide .cd-panel-settings { left: auto; right: 18px; top: 80px; }
+@keyframes cd-in { from { opacity: 0; transform: translateY(8px); } }
+.cd-panel header { display: flex; align-items: center; gap: 6px; padding: 12px 12px 10px 18px; }
+.cd-panel h2 { flex: 1; margin: 0; font-size: 19px; font-weight: 800; }
+.cd-panel h3 { margin: 16px 0 8px; font-size: 15px; font-weight: 800; }
+.cd-panel header .cd-round { box-shadow: none; width: 40px; height: 40px; }
+.cd-panel-body { overflow-y: auto; padding: 2px 16px 18px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cd-soft) transparent; }
+.cd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cd-shell button.cd-sticker, .cd-shell button.cd-thing, .cd-shell button.cd-color { position: relative; background: var(--cd-head); border-radius: 16px; transition: transform 0.15s ease; }
+.cd-shell button.cd-sticker { aspect-ratio: 1; padding: 8px; }
+.cd-sticker img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cd-sticker:hover img, .cd-thing:hover img, .cd-color:hover img { transform: scale(1.08); }
+.cd-panel img { transition: transform 0.15s ease; }
+.cd-badge { position: absolute; font-style: normal; font-size: 13px; line-height: 1; }
+.cd-badge-live { top: 5px; right: 6px; }
+.cd-badge-moves { bottom: 6px; left: 7px; color: #2fbf64; filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)); }
+.cd-things { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cd-shell button.cd-thing { padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; font-size: 13px; font-weight: 800; }
+.cd-thing img { height: 72px; max-width: 100%; object-fit: contain; }
+.cd-colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cd-shell button.cd-color { padding: 6px; }
+.cd-color img { width: 100%; display: block; }
+.cd-shell button.cd-row { width: 100%; min-height: 46px; box-sizing: border-box; padding: 6px 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; font-size: 15.5px; font-weight: 700; }
+.cd-shell button.cd-row:hover { background: var(--cd-head); }
+.cd-row small { display: block; font-size: 12.5px; font-weight: 600; color: var(--cd-soft); }
+.cd-switch { flex: none; width: 46px; height: 28px; border-radius: 14px; background: rgba(140, 115, 90, 0.4); position: relative; transition: background 0.2s; }
+.cd-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s; }
+.cd-switch.cd-on { background: #e8982e; }
+.cd-switch.cd-on::after { transform: translateX(18px); }
+.cd-shell button.cd-danger { color: #d8483a; }
+.cd-settings hr { border: 0; border-top: 1px solid var(--cd-line); margin: 8px 0; }
+.cd-settings p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--cd-soft); text-align: center; }
+.cd-settings a { color: inherit; font-weight: 700; text-decoration: underline; }
+.cd-logo { display: block; width: 120px; margin: 10px auto 2px; }
+
+/* ── A selected thing, on a touch screen ── */
+.cd-selected { display: flex; gap: 8px; }
+.cd-wide .cd-selected { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 8px; border-radius: 28px; background: var(--cd-bg); box-shadow: 0 8px 22px rgba(30, 16, 10, 0.32); }
+.cd-shell .cd-selected button { flex: 1; min-width: 76px; height: 44px; border-radius: 22px; background: var(--cd-head); font-size: 14.5px; font-weight: 800; white-space: nowrap; padding: 0 12px; }
+.cd-shell .cd-selected .cd-done { background: #f6b23c; color: #3a2010; }
+
+/* ── Phone ── */
+.cd-phone .cd-sheet { position: absolute; left: 0; right: 0; bottom: 0; height: calc(206px + var(--cd-safe-bottom)); box-sizing: border-box; padding: 16px 16px calc(8px + var(--cd-safe-bottom)); border-radius: 28px 28px 0 0; background: var(--cd-bg); box-shadow: 0 -8px 26px rgba(20, 10, 20, 0.35); display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+.cd-phone .cd-sheet > * { width: 100%; max-width: 560px; }
+.cd-focus-sheet { display: grid !important; grid-template-columns: 1fr auto; grid-template-areas: 'say time' 'go go'; gap: 10px 12px !important; position: relative; }
+.cd-focus-sheet .cd-say { grid-area: say; min-width: 0; font-size: 15px; }
+.cd-focus-sheet .cd-say strong { font-size: 20px; line-height: 1.15; }
+.cd-shell .cd-focus-sheet button.cd-time { grid-area: time; font-size: 30px; padding: 6px 8px; margin-right: -8px; }
+.cd-shell .cd-focus-sheet button.cd-start { grid-area: go; height: 54px; border-radius: 27px; font-size: 20px; }
+.cd-focus-sheet:has(.cd-skip) { grid-template-areas: 'say time' 'go skip'; }
+.cd-shell .cd-focus-sheet button.cd-skip { grid-area: skip; font-size: 16px; padding: 12px 8px; }
+.cd-focus-sheet .cd-lengths { top: auto; bottom: calc(100% + 26px); left: auto; right: 0; max-height: calc(100dvh - 262px); }
+.cd-sheet nav { display: grid; grid-template-columns: repeat(6, 1fr); }
+.cd-shell .cd-sheet button.cd-tool { width: auto; height: 52px; background: none; border: 0; box-shadow: none; border-radius: 14px; gap: 2px; }
+.cd-shell .cd-sheet button.cd-active { background: #f6b23c; }
+.cd-sheet .cd-tool span { font-size: 11.5px; }
+.cd-phone .cd-panel { left: 8px; right: 8px; width: auto; max-width: 560px; margin: 0 auto; top: auto; bottom: calc(214px + var(--cd-safe-bottom)); max-height: min(46%, 420px); }
+.cd-phone .cd-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.cd-side .cd-sheet { left: auto; top: 0; width: 252px; height: auto; border-radius: 24px 0 0 24px; padding: 14px 12px; }
+.cd-side .cd-sheet nav { grid-template-columns: repeat(3, 1fr); }
+.cd-side .cd-focus-sheet .cd-say strong { font-size: 16px; }
+.cd-side .cd-focus-sheet .cd-say > span { font-size: 13px; }
+.cd-side .cd-panel { right: 260px; left: 8px; bottom: 8px; top: 8px; max-height: none; max-width: 420px; }
+.cd-side .cd-selected { flex-wrap: wrap; }
+
+body.cozy-talking .mugzy-corner { opacity: 0; }
+
+/* ── The desk ── */
+.cd-view { position: absolute; inset: 0; overflow: hidden; }
+.cd-view.cd-pan { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.cd-view.cd-pan::-webkit-scrollbar { display: none; }
+.cd-desk { position: relative; isolation: isolate; overflow: hidden; transform-origin: 0 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
+
+/* A decorated desk moves in: everything hops into place, one after the other. */
+.cd-moving-in .react-draggable > * { animation: cd-hop-in 0.5s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
+@keyframes cd-hop-in { from { opacity: 0; transform: translateY(26px) scale(0.86); } }
+.cd-moving-in .react-draggable:nth-child(n + 2) > * { animation-delay: 0.09s; }
+.cd-moving-in .react-draggable:nth-child(n + 3) > * { animation-delay: 0.18s; }
+.cd-moving-in .react-draggable:nth-child(n + 4) > * { animation-delay: 0.27s; }
+.cd-moving-in .react-draggable:nth-child(n + 5) > * { animation-delay: 0.36s; }
+.cd-moving-in .react-draggable:nth-child(n + 6) > * { animation-delay: 0.45s; }
+.cd-moving-in .react-draggable:nth-child(n + 7) > * { animation-delay: 0.54s; }
+.cd-moving-in .react-draggable:nth-child(n + 8) > * { animation-delay: 0.63s; }
+.cd-moving-in .react-draggable:nth-child(n + 9) > * { animation-delay: 0.72s; }
+.cd-moving-in .react-draggable:nth-child(n + 10) > * { animation-delay: 0.81s; }
+.cd-moving-in .react-draggable:nth-child(n + 11) > * { animation-delay: 0.90s; }
+.cd-moving-in .react-draggable:nth-child(n + 12) > * { animation-delay: 0.99s; }
+.cd-moving-in .react-draggable:nth-child(n + 13) > * { animation-delay: 1.08s; }
+.cd-moving-in .react-draggable:nth-child(n + 14) > * { animation-delay: 1.17s; }
+.cd-moving-in .react-draggable:nth-child(n + 15) > * { animation-delay: 1.26s; }
+@media (prefers-reduced-motion: reduce) { .cd-moving-in .react-draggable > * { animation: none; } }
+
+/* Handles big enough for a finger. --cd-k undoes the phone's zoom, so they are always the same size. */
+.cd-touch { touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cd-touch [contenteditable], .cd-touch input { -webkit-user-select: text; user-select: text; }
+.cd-touch .delete-btn, .cd-touch .flip-handle { display: none !important; } /* Delete is in the row of buttons */
+.cd-touch .rotate-handle { width: calc(32px * var(--cd-k)) !important; height: calc(32px * var(--cd-k)) !important; top: calc(-42px * var(--cd-k)) !important; font-size: calc(18px * var(--cd-k)) !important; touch-action: none; color: #4b3b2a; }
+.cd-touch .sticker-corner-handle { width: calc(26px * var(--cd-k)) !important; height: calc(26px * var(--cd-k)) !important; touch-action: none; }
+
+@media (max-width: 960px) { .cd-shell .cd-focus-bar { left: 14px; transform: none; } }
+@media (max-width: 760px) { .cd-focus-bar .cd-say { display: none; } }
+@media (max-height: 520px) { .cd-wide .cd-rail { gap: 4px; } .cd-shell.cd-wide button.cd-tool { height: 54px; } .cd-shell button.cd-tuck { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cd-start-glow, .cd-panel { animation: none; } }
