@@ -40,6 +40,7 @@ import { sayHello } from '../utils/mugzyTalk';
 import { isRainy, tapOf } from '../utils/taps';
 import { tagOf, useGarden } from '../utils/garden';
 import { visiting } from '../utils/freePass';
+import { firstDesk } from '../utils/titleScreen';
 
 const Greenhouse = lazy(() => import('../components/garden/Greenhouse')); // its pictures load when you visit
 
@@ -187,17 +188,24 @@ export default function Cozykawaii() {
 
   // Decorated or empty: asked once in every world. Decorated things hop in one after the other.
   const [movingIn, setMovingIn] = useState(false);
-  const chooseDesk = (decorated) => {
+  const chooseDesk = (decorated, stands = false) => { // stands = they saw this desk on the title screen: nothing hops, it is simply there
     if (isNew && touring) count(decorated ? 'app-start-decorated' : 'app-start-empty', decorated ? 'App: started with a decorated desk' : 'App: started with an empty desk');
     desk.chooseDesk(decorated);
-    if (!decorated) return;
-    setMovingIn(true);
-    setTimeout(() => setMovingIn(false), 1900);
+    if (!decorated && !stands) return;
+    setMovingIn(stands ? 'stands' : true);
+    setTimeout(() => setMovingIn(false), stands ? 1500 : 1900);
   };
 
   // With a free pass there is no question: they came to see the decorated room.
   const guest = desk.choosing && visiting() === themeName;
   useEffect(() => { if (guest) chooseDesk(true); }, [guest]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Came in through the title screen: they chose there.
+  useEffect(() => {
+    if (!desk.choosing || !firstDesk.is) return;
+    const is = firstDesk.is;
+    firstDesk.is = null;
+    chooseDesk(is === 'decorated', true);
+  }, [desk.choosing]); // eslint-disable-line react-hooks/exhaustive-deps
   const [moment, setMoment] = useState(false); // the big card after a session is open
 
   // Someone puts a new thing on the desk: it sparkles when it is alive, and a rainy window starts to rain, with its sound.
@@ -747,7 +755,7 @@ export default function Cozykawaii() {
       <div style={layout.pan ? { width: layout.room * layout.scale, height: layout.areaH, overflow: 'hidden' } : { height: '100%' }}>
       <div
         ref={deskRef}
-        className={movingIn ? 'cd-desk cd-moving-in' : 'cd-desk'}
+        className={movingIn === true ? 'cd-desk cd-moving-in' : 'cd-desk'}
         style={{
           ...getDesktopBackground(),
           width: layout.room || layout.width, height: layout.height,
@@ -1019,7 +1027,7 @@ export default function Cozykawaii() {
       {greenhouse && <Suspense fallback={null}><Greenhouse guide={guide && !touring && !talking} onGuided={guided} phone={layout.pan} onPlace={placePlant} onClose={() => setGreenhouse(false)} /></Suspense>}
 
       {/* ── Mugzy's talking box ── */}
-      {desk.choosing && !guest && <DeskChoice key={themeName} onChoose={chooseDesk} />}
+      {desk.choosing && !guest && !firstDesk.is && <DeskChoice key={themeName} onChoose={chooseDesk} />}
       {!desk.choosing && !movingIn && <Story
         touring={touring}
         empty={desk.isEmpty}

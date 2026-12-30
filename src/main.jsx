@@ -1,13 +1,18 @@
 import React, { useState } from "react";
 import ReactDOM from "react-dom/client";
-import { ThemeProvider } from "./themes/ThemeContext.jsx";
+import { ThemeProvider, useTheme } from "./themes/ThemeContext.jsx";
+import { WORLDS } from "./themes/themeRegistry";
 import Cozykawaii from "./themes/cozykawaii.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import OnboardingFlow from "./components/OnboardingFlow.jsx";
-import { hasAgreedToTerms, hasExistingDeskData } from "./utils/onboardingState.js";
+import TitleScreen from "./components/title/TitleScreen.jsx";
+import { hasAgreedToTerms, hasExistingDeskData, recordTermsAgreement } from "./utils/onboardingState.js";
+import { titleDue } from "./utils/titleScreen.js";
+import { startTour } from "./utils/tourState.js";
+import { markNewsSeen } from "./utils/news.js";
 import './index.css';
 import { installManager } from './utils/installManager.js';
-import { startCounting } from './utils/visitCounter.js';
+import { count, setCounts, startCounting } from './utils/visitCounter.js';
 
 installManager.init();
 startCounting();
@@ -27,6 +32,7 @@ const INITIAL_EXISTING_USER = (() => {
 })();
 
 function AppGate() {
+  const { setThemeDirect } = useTheme();
   const [needsOnboarding, setNeedsOnboarding] = useState(() => {
     try {
       return !hasAgreedToTerms();
@@ -34,19 +40,30 @@ function AppGate() {
       return false;
     }
   });
-
   const existingUser = INITIAL_EXISTING_USER;
 
-  if (needsOnboarding) {
-    return (
-      <OnboardingFlow
-        isExistingUser={existingUser}
-        onFinish={() => setNeedsOnboarding(false)}
-      />
-    );
-  }
+  // The title screen: the way in for a new visitor, and a short hello once a day for everyone else (utils/titleScreen.js).
+  const [title, setTitle] = useState(() => (needsOnboarding ? (existingUser ? null : 'new') : titleDue() ? 'back' : null));
+  // A new visitor picked a room. It says there that this means yes to the terms, and that we count simple things.
+  const enter = (world) => {
+    setThemeDirect(world);
+    setCounts(true);
+    count(`app-tried-${world}`, `App: tried ${WORLDS.find((w) => w.key === world)?.config.name}`);
+    startTour(); // Mugzy says hello (components/story)
+    markNewsSeen();
+    recordTermsAgreement();
+    setNeedsOnboarding(false);
+  };
 
-  return <Cozykawaii />;
+  // Someone who has desks from before there were terms: only a quick OK.
+  if (needsOnboarding && existingUser) return <OnboardingFlow onFinish={() => setNeedsOnboarding(false)} />;
+
+  return (
+    <>
+      {!needsOnboarding && <Cozykawaii />}
+      {title && <TitleScreen mode={title} onEnter={enter} onGone={() => setTitle(null)} />}
+    </>
+  );
 }
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

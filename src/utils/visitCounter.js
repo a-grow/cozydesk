@@ -5,6 +5,21 @@ import { timerStore } from './timerStore';
 
 const KEY = 'cozydesk_counts';
 const LIVE_HOST = 'app.cozydesk.app'; // test copies on localhost never count
+// Andy's own browsers are not counted: open https://app.cozydesk.app/#toggle-goatcounter once in each browser (again = back on).
+// The same words work on cozydesk.app, where GoatCounter's own script does it. His home address is also on "Ignore IPs" there.
+const SKIP = 'skipgc';
+const skipped = () => { try { return localStorage.getItem(SKIP) === 't'; } catch { return false; } };
+function toggleSkip() {
+  if (window.location.hash !== '#toggle-goatcounter') return;
+  const on = !skipped();
+  try { if (on) localStorage.setItem(SKIP, 't'); else localStorage.removeItem(SKIP); } catch { return; }
+  window.history.replaceState(null, '', window.location.pathname + window.location.search); // a refresh must not switch it back
+  const note = document.createElement('div');
+  note.textContent = on ? 'Done! This browser is not counted any more.' : 'This browser is counted again.';
+  note.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30000;padding:14px 24px;border-radius:24px;background:#fff8ec;color:#4b3323;font:800 17px 'Nunito',sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4);text-align:center";
+  document.body.append(note);
+  setTimeout(() => note.remove(), 7000);
+}
 const sent = new Set();               // each thing at most once per page load
 
 export const countsOn = () => {
@@ -15,7 +30,7 @@ export const setCounts = (on) => {
 };
 
 export function count(name, title) {
-  if (window.location.hostname !== LIVE_HOST || !countsOn() || sent.has(name)) return;
+  if (window.location.hostname !== LIVE_HOST || !countsOn() || skipped() || sent.has(name)) return;
   sent.add(name);
   const img = new Image();
   img.referrerPolicy = 'no-referrer';
@@ -24,6 +39,7 @@ export function count(name, title) {
 
 // Called once at startup.
 export function startCounting() {
+  toggleSkip();
   try {
     const firstDay = localStorage.getItem('cozydesk_terms_v1');
     const today = new Date().toISOString().slice(0, 10);

@@ -63,7 +63,7 @@ const config = {
       },
     },
   // Rain outside the window, during a focus session (utils/ambienceManager.js).
-  ambience: { sound: 'rain', volume: 0.4, when: 'focus' },
+  ambience: { sound: 'rain', volume: 0.28, when: 'focus' },
 };
 
 export default {

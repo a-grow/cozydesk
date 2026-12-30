@@ -29,7 +29,7 @@ export const SOUNDS = [
 export const mySounds = () => SOUNDS.filter((s) => !s.world || isWorldUnlocked(s.world));
 const KEY = 'cozydesk_sounds';
 const LOUD = 1.6; // the slider all the way up
-const RAIN = 0.4; // how loud a rainy window is
+const RAIN = 0.26; // how loud a rainy window is
 
 class AmbienceManager {
   constructor() {
@@ -55,7 +55,7 @@ class AmbienceManager {
   setWindow(on) {
     if (on === this.window) return;
     this.window = on;
-    this.pour = null;
+    if (!(on && this.pour)) this.pour = null; // it already rains on the title screen: it rains on in a room with a rainy window
     this.sync();
     this.notify();
   }

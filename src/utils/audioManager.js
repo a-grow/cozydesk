@@ -24,7 +24,7 @@ class AudioManager {
     this.queue = [];             // [{ url, title, by, gain }]
     this.at = 0;
     this.isPlaying = false;
-    this.volume = 0.5;
+    this.volume = 0.34;          // for someone new; after that their own choice counts
     this.isMuted = false;
     this.byFocus = false;        // Start Focus switched it on, so pausing the timer may switch it off
     this.fade = null;
@@ -152,6 +152,26 @@ class AudioManager {
   }
   next() { this.step(1); }
   prev() { if (this.audio.currentTime > 5) { this.audio.currentTime = 0; return; } this.step(-1); }
+
+  // The title screen: "Calm Rain" comes in softly, and fades away on the way into the room (Andy 12-30):
+  // Mugzy talks over the rain only, and Start Focus is what brings the music, as before.
+  greet() {
+    if (this.isPlaying) return;
+    if (this.from === 'world') { this.world = 'cozykawaii'; this.fill(); this.at = Math.max(0, this.queue.findIndex((s) => s.title === 'Calm Rain')); this.load(); }
+    if (!this.queue.length) return;
+    this.play();
+    const start = Date.now();
+    clearInterval(this.fade);
+    this.level(0);
+    this.fade = setInterval(() => { const p = Math.min(1, (Date.now() - start) / 2500); this.level(p); if (p === 1) clearInterval(this.fade); }, 50);
+  }
+
+  farewell() { // done in 800 ms: the room opens at 950 ms and may then change the song
+    if (!this.isPlaying) return;
+    const start = Date.now();
+    clearInterval(this.fade);
+    this.fade = setInterval(() => { const p = Math.min(1, (Date.now() - start) / 800); this.level(1 - p); if (p === 1) this.pause(); }, 40);
+  }
 
   // Start Focus: a song that is already on simply plays on.
   startWithFocus() {

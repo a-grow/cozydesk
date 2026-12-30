@@ -12,7 +12,7 @@ export function blip(letter) {
     osc.frequency.setValueAtTime(470 + (letter.toLowerCase().charCodeAt(0) % 12) * 24, t);
     osc.frequency.exponentialRampToValueAtTime(390 + (letter.charCodeAt(0) % 5) * 30, t + 0.06);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.11, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.32, t + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
     osc.connect(gain).connect(ctx.destination);
     osc.start(t);
