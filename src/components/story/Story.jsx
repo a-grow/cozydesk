@@ -14,11 +14,14 @@ import TalkBox from './TalkBox';
 //   if      only for a decorated / empty desk
 //   phone   other words on a phone
 //   button  the words on the button, "Next" when left out
-//   act     'greenhouse' opens it, 'desk' goes back: the bright thing itself must be pressed
+//   act     'greenhouse' opens it, 'desk' goes back, 'next' only goes on: the bright thing itself must be pressed
+//   panel   this panel is open while he says it;  signs: no box, two bright stickers with a message each (Signs.jsx)
 //   hand    the words at the hand, after "Click" or "Tap"
 //   low     keep the box at the bottom, also on a phone;  clear: no soft dark
 // COPY: change the words here. *Stars* make a coloured key word. One or two short sentences per box.
 const TOOLS = '.cd-rail, .cd-sheet nav', FOCUS = '.cd-focus', PLANT = '.gd-pot';
+const LOOK = { point: '[data-tool="stickers"]', hand: 'here to see your stickers', act: 'next' };
+const SIGNS = { signs: true, text: '', pose: 'sparkle', panel: 'stickers' }; // its words: Signs.jsx
 const START = { pose: 'talk', text: '*Start Focus* begins a focus session and helps your plant grow. You choose how long.', point: FOCUS, needs: 'plant' };
 const START_ONLY = { pose: 'talk', text: "*Start Focus* begins a focus session. You choose how long, and I'll keep you company.", point: FOCUS, needs: 'no plant' };
 const GREENHOUSE = [
@@ -31,14 +34,14 @@ const END_LATER = { ...END, needs: 'no first plant' };
 const LINES = {
   hello: [
     { pose: 'talk', text: "Oh, hello! I'm *Mugzy*. Welcome to your new desk!" },
-    { pose: 'talk', text: 'You can *drag* everything on your desk. Stickers, notes, music and sounds live in *these buttons*.', phone: '*Swipe* to look around. *Tap* a thing first, then drag it. Stickers, notes and sounds live in *these buttons*.', point: TOOLS, if: 'decorated' },
-    { pose: 'talk', text: 'This desk is all yours to fill! Stickers, notes, music and sounds live in *these buttons*, and you can *drag* everything around.', phone: 'This desk is all yours to fill! Stickers, notes and sounds live in *these buttons*. *Tap* a thing first, then drag it.', point: TOOLS, if: 'empty' },
-    START, START_ONLY, ...GREENHOUSE, END_FIRST, END_LATER,
+    { pose: 'talk', text: 'You can *drag* everything on your desk. Want to see your *stickers*?', phone: '*Swipe* to look around. *Tap* a thing first, then drag it. Want to see your *stickers*?', ...LOOK, if: 'decorated' },
+    { pose: 'talk', text: 'This desk is all yours to fill, and you can *drag* everything around. Want to see your *stickers*?', phone: 'This desk is all yours to fill! *Tap* a thing first, then drag it. Want to see your *stickers*?', ...LOOK, if: 'empty' },
+    SIGNS, START, START_ONLY, ...GREENHOUSE, END_FIRST, END_LATER,
   ],
   help: [
     { pose: 'talk', text: 'Stickers, notes, music, sounds and your saved desks all live in *these buttons*.', point: TOOLS },
-    { pose: 'sparkle', text: 'You can *drag* everything on your desk. A sticker you press can also turn and change its size.', phone: 'To move something, *tap it first*, then drag. You can also turn it and change its size.' },
-    START, START_ONLY, ...GREENHOUSE, END_FIRST, END_LATER,
+    { pose: 'sparkle', text: 'You can *drag* everything on your desk. A sticker you press can also turn and change its size.', phone: 'To move something, *tap it first*, then drag. You can also turn it and change its size.', ...LOOK },
+    SIGNS, START, START_ONLY, ...GREENHOUSE, END_FIRST, END_LATER,
   ],
   news: [
     { pose: 'wave', text: "You're back! I tidied up while you were away. Your desk is *right where you left it*." },
@@ -47,7 +50,7 @@ const LINES = {
   ],
 };
 
-export default function Story({ touring, phone, isNew, empty, setBusy, greenhouse, onGreenhouse }) {
+export default function Story({ touring, phone, isNew, empty, setBusy, greenhouse, onGreenhouse, onPanel }) {
   const [scene, setScene] = useState(() => (touring ? (isNew ? 'hello' : 'help') : newsDue() ? 'news' : null));
 
   // Settings > "Show me around"
@@ -70,5 +73,5 @@ export default function Story({ touring, phone, isNew, empty, setBusy, greenhous
   const close = (end) => () => { onGreenhouse(false); end(); setScene(null); };
   const done = { hello: close(finishTour), help: close(endTour), news: close(markNewsSeen) }[scene];
   const skip = { hello: close(skipTour), help: close(endTour), news: close(markNewsSeen) }[scene];
-  return <TalkBox key={scene} lines={lines} phone={phone} greenhouse={greenhouse} onGreenhouse={onGreenhouse} onDone={done} onSkip={skip} />;
+  return <TalkBox key={scene} lines={lines} phone={phone} greenhouse={greenhouse} onGreenhouse={onGreenhouse} onPanel={onPanel} onDone={done} onSkip={skip} />;
 }

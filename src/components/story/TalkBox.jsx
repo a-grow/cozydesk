@@ -11,6 +11,7 @@ import talk1 from '../../assets/mascot/mug-talk1.png';
 import talk2 from '../../assets/mascot/mug-talk2.png';
 import talk3 from '../../assets/mascot/mug-talk3.png';
 import run from '../../assets/mascot/mug-run.png';
+import Signs from './Signs';
 import './story.css';
 
 const HAND = 74, LABEL = 156;
@@ -20,10 +21,10 @@ const MOUTH = [talk1, talk2, talk3, talk2]; // 'talk' moves his mouth while the 
 const still = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
 // The pointing hand beside the bright spot: above things at the bottom, right of the side buttons, below the rest.
-function Hand({ spot, label, handRef }) {
+function Hand({ spot, label, handRef, below }) {
   const x = spot.left + spot.width / 2, y = spot.top + spot.height / 2;
   const [left, top, turn] = spot.top + spot.height > window.innerHeight - HAND - 20 ? [x, spot.top - HAND / 2 - 6, 180]
-    : spot.height > spot.width ? [spot.left + spot.width + HAND / 2 + 6, y, -90]
+    : spot.height > spot.width && !below ? [spot.left + spot.width + HAND / 2 + 6, y, -90]
       : [x, spot.top + spot.height + HAND / 2 + 6, 0];
   const shapes = (
     <>
@@ -55,7 +56,7 @@ function Words({ text, shown }) {
     const from = n;
     n += part.length;
     const cut = Math.max(0, Math.min(part.length, shown - from));
-    return <span key={i} className={i % 2 ? 'tb-key' : undefined}>{part.slice(0, cut)}<span style={{ visibility: 'hidden' }}>{part.slice(cut)}</span></span>;
+    return <span key={i} className={part === '▶' ? 'tb-moves' : i % 2 ? 'tb-key' : undefined}>{part.slice(0, cut)}<span style={{ visibility: 'hidden' }}>{part.slice(cut)}</span></span>;
   });
 }
 
@@ -63,7 +64,7 @@ function Words({ text, shown }) {
 // Only the button goes on, or the thing the hand points at (Andy 12-29: a stray click on Start Focus ended the tour).
 // A click anywhere else shows the whole sentence, and after that makes the button or the hand hop. Enter and Space go on.
 // At the end he walks to his own corner. What a line can hold: Story.jsx.
-export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onDone, onSkip }) {
+export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onPanel, onPlace, onDone, onSkip }) {
   const [at, setAt] = useState(0);
   const [shown, setShown] = useState(0);
   const line = lines[at];
@@ -106,12 +107,15 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onDone
 
   const next = useCallback(() => { if (at + 1 < lines.length) { setAt(at + 1); setShown(0); } else finish(); }, [at, lines.length, finish]);
   const go = useCallback(() => {
+    if (line.act === 'place' && !typing) { soundManager.play('sfx_place_note'); onPlace(); return; } // the first plant (Greenhouse.jsx)
     if (typing) { setShown(length); return; }
     soundManager.play('sfx_click_button');
     if (line.act === 'desk') { onGreenhouse(false); return; } // the effect below goes on
     if (line.act === 'greenhouse') onGreenhouse(true);
     next();
-  }, [typing, length, line, next, onGreenhouse]);
+  }, [typing, length, line, next, onGreenhouse, onPlace]);
+  // The panel he is talking about is open, and closes again when he goes on.
+  useEffect(() => { if (!line.panel) return undefined; onPanel(line.panel); return () => onPanel(null); }, [line]); // eslint-disable-line react-hooks/exhaustive-deps
   // However they leave the greenhouse, he goes on with his story.
   const wasIn = useRef(false);
   useEffect(() => {
@@ -126,7 +130,7 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onDone
   useEffect(() => {
     if (walk) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape' && onSkip) { onSkip(); return; }
+      if (e.key === 'Escape' && onSkip) { e.preventDefault(); onSkip(); return; }
       if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('.tb')) { e.preventDefault(); e.stopPropagation(); go(); }
     };
     window.addEventListener('keydown', onKey, true);
@@ -152,8 +156,11 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onDone
     const { clientX: x, clientY: y } = e;
     // The bright thing, the hand and its words all count.
     const lit = [ring, ...[...(hand.current?.querySelectorAll('svg, b') || [])].map((el) => el.getBoundingClientRect())].some((q) => q && x > q.left && x < q.left + q.width && y > q.top && y < q.top + q.height);
-    if (typing || (line.act && lit)) go(); else nudge();
+    if (typing && lit && line.act === 'place') { soundManager.play('sfx_place_note'); onPlace(); } // no need to read to the end
+    else if (typing || (line.act && lit)) go(); else nudge();
   };
+
+  if (line.signs) return <div className="tb-all" role="dialog" aria-label="The two little signs on stickers" onClick={(e) => { e.stopPropagation(); nudge(); }}><Signs phone={phone} nextRef={button} onNext={go} /></div>;
 
   // When the box would cover what he points at, it moves to the top.
   const covers = ring && ring.top + ring.height > window.innerHeight - 200 && ring.left < window.innerWidth / 2 + 425 && ring.left + ring.width > window.innerWidth / 2 - 425 && ring.height < ring.width * 1.5;
@@ -164,8 +171,8 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onDone
     <div className="tb-all" onClick={onAll}>
       {/* Dark from the very first box, so he stands out (Andy 12-29). The last box is light again: the desk is yours. */}
       {!ring && !line.clear && !last && <div className={at ? 'tb-shade' : 'tb-shade tb-fade'} />}
-      {ring && <><div className={line.clear ? 'tb-ring tb-clear' : 'tb-ring'} style={ring} /><Hand spot={ring} handRef={hand} label={line.act && !typing ? `${phone ? 'Tap' : 'Click'} ${line.hand}` : null} /></>}
-      <div className={!line.low && ((phone && line.point) || covers) ? 'tb tb-top' : 'tb'} role="dialog" aria-label="Mugzy is talking">
+      {ring && <><div className={line.clear ? 'tb-ring tb-clear' : 'tb-ring'} style={ring} /><Hand spot={ring} below={line.below} handRef={hand} label={line.act && !typing ? `${phone ? 'Tap' : 'Click'} ${line.hand}` : null} /></>}
+      <div className={!line.low && ((phone && line.point) || covers) ? 'tb tb-top' : line.below ? 'tb tb-aside' : 'tb'} role="dialog" aria-label="Mugzy is talking">
         <img ref={face} key={line.pose} className={typing ? 'tb-mugzy tb-talking' : 'tb-mugzy'} src={forScreen(line.pose === 'talk' && typing ? MOUTH[Math.floor(shown / 3) % 4] : POSES[line.pose])} alt="" />
         <div className="tb-name">Mugzy</div>
         <p className="tb-text" aria-hidden="true"><Words text={line.text} shown={shown} /></p>

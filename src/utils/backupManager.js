@@ -8,6 +8,7 @@ const BACKUP_MARKER = 'cozydesk-backup';
 const UNLOCK_KEY = 'cozydesk_unlocked';
 const GARDEN_KEY = 'cozydesk_garden';
 const LOG_KEY = 'cozydesk_focus_log';
+const PASS_KEY = 'cozydesk_pass';
 
 // Set once a restore has been written. Until the page reloads, the desk must NOT autosave —
 // otherwise the desk still on screen overwrites the restored copy of the current world.
@@ -144,6 +145,7 @@ export function restoreFromFile(file) {
         if (snapshot[GARDEN_KEY]) {
           localStorage.setItem(GARDEN_KEY, mergeGarden(snapshot[GARDEN_KEY], localStorage.getItem(GARDEN_KEY)));
         }
+        if (snapshot[PASS_KEY]) localStorage.setItem(PASS_KEY, snapshot[PASS_KEY]); // the free pass is won once
         if (snapshot[LOG_KEY]) {
           localStorage.setItem(LOG_KEY, mergeLog(snapshot[LOG_KEY], localStorage.getItem(LOG_KEY)));
         }

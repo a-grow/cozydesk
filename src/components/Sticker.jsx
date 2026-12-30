@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Rnd } from "react-rnd";
 import { useDragProps, useTouch } from "../utils/deskView";
 import { aliveOf, useMotion } from "../utils/motion";
-import Alive from "./Alive";
+import Alive, { Hearts, Lamp, Sparkles } from "./Alive";
 
 const OVERSHOOT = 30;
 
@@ -51,10 +51,12 @@ const Sticker = ({
   onTap,        // optional: called on a plain click (world tap sounds / food machine)
   overlay,      // optional: drawn on top of the sticker image (food machine)
   interactive = false, // tap = use it, no handles; double-click = select (handles) to resize/rotate
+  justPut = false,     // someone has just put it here (not a ready-made desk): sparkles
   glow = false,        // soft teal pulse until it has been tapped once
   lit = false,         // light switched on: show the "lights on" layer
   tag,                 // optional { title, text }: shown while selected (a plant you grew)
   seed = 0,            // any number, so two of the same sticker don't move in step
+  hearts = 0,          // goes up with every tap on a pet: hearts
   litSrc,              // the sticker's "lights on" layer (only its lights, brighter, same colours)
 }) => {
   const touch = useTouch();
@@ -124,9 +126,12 @@ const Sticker = ({
     window.addEventListener("pointercancel", onUp);
   };
 
-  // Small quiet movement (utils/motion.js). Not while it is being moved or turned upside down.
+  // Small quiet movement (utils/motion.js). Not while it is turned upside down. A view or steam goes on while it is
+  // selected or dragged; swaying and breathing wait, the handles would come loose.
   const motion = useMotion();
-  const alive = motion && !isSelected ? aliveOf(alt) : undefined;
+  const what = motion ? aliveOf(alt) : undefined;
+  const alive = isSelected && (what?.sway || what?.breathe) ? undefined : what;
+  const [fresh] = useState(() => Math.abs(Date.now() - seed) < 3000); // its id is the moment it was put on the desk
   const upright = !flippedY && Math.abs(((rotation % 360) + 540) % 360 - 180) < 25;
 
   const zIndex = layer != null
@@ -236,8 +241,11 @@ const Sticker = ({
             }}
           />
         )}
-        {alive && upright && <div style={{ position: "absolute", inset: 0, transform: flippedX ? "scaleX(-1)" : undefined, pointerEvents: "none" }}><Alive what={alive} seed={seed} /></div>}
+        <Lamp src={src} name={alt} lit={lit} flip={`scaleX(${flippedX ? -1 : 1}) scaleY(${flippedY ? -1 : 1})`} />
+        {alive && upright && <div style={{ position: "absolute", inset: 0, transform: flippedX ? "scaleX(-1)" : undefined, pointerEvents: "none" }}><Alive what={alive} seed={seed} name={alt} fresh={fresh} /></div>}
+        {fresh && motion && justPut && <Sparkles />}
         </div>
+        {hearts > 0 && <div style={{ position: "absolute", inset: 0, transform: `rotate(${-rotation}deg)`, pointerEvents: "none" }}><Hearts name={alt} tick={hearts} /></div>}
         {overlay}
 
         {isSelected && (

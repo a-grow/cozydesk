@@ -1,6 +1,8 @@
 import { useEffect, useReducer } from 'react';
 import { timerStore } from '../../utils/timerStore';
 import { useGarden } from '../../utils/garden';
+import { usePass } from '../../utils/freePass';
+import { useTheme } from '../../themes/ThemeContext';
 
 const two = (n) => String(n).padStart(2, '0');
 
@@ -8,6 +10,8 @@ const two = (n) => String(n).padStart(2, '0');
 export function useTimer() {
   const [, redraw] = useReducer((x) => x + 1, 0);
   useEffect(() => timerStore.subscribe(redraw), []);
+  const pass = usePass(), { themeName } = useTheme();
+  const guest = pass?.s === 'visiting' && pass.world === themeName;
   const { fresh, shown, first, minutesLeft, percent } = useGarden();
   // Always say how long the plant still takes, or it looks broken (Andy 12-29).
   const plant = !shown ? null : `${first ? 'First' : 'Next'} plant in ${minutesLeft} min`;
@@ -21,7 +25,7 @@ export function useTimer() {
   else if (!work) { title = t.long ? 'A long break' : 'Break time'; text = t.long ? 'Four sessions! You earned this one.' : 'Stretch, sip, look out the window.'; button = t.isRunning ? 'Pause' : 'Go on'; }
   else if (t.isRunning) { title = 'Focusing'; text = plant || 'Nice and easy.'; button = 'Pause'; }
   else if (part) { title = 'Paused'; text = 'Your session is waiting for you.'; button = 'Go on'; }
-  else { title = 'Ready when you are'; text = !plant ? 'Settle in for a focus session.' : first ? 'One session grows a plant.' : `${plant} of focus`; button = 'Start Focus'; }
+  else { title = 'Ready when you are'; text = guest ? 'Your free pass: 1 session here.' : !plant ? 'Settle in for a focus session.' : first ? 'One session grows a plant.' : `${plant} of focus`; button = 'Start Focus'; }
 
   const start = () => {
     try { localStorage.setItem('cozydesk_start_discovered', 'true'); } catch { /* storage blocked */ }

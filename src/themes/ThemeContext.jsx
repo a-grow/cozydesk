@@ -7,7 +7,7 @@ import {
   getThemeStickyNotes,
   THEME_CONFIGS,
 } from './themeRegistry';
-import { isPaidWorld, isWorldUnlocked } from '../utils/licenseManager';
+import { canEnter, freePass } from '../utils/freePass';
 
 const CALENDAR_SHARED_KEY = 'cozydesk_calendar_shared';
 
@@ -32,7 +32,9 @@ export const ThemeProvider = ({ children }) => {
       const validName = saved && (THEME_CONFIGS[saved] || availableThemeNames.includes(saved));
       // If the saved world is a locked paid world (e.g. unlock cache cleared or refunded),
       // don't restore into it — fall back to a free world.
-      if (validName && !(isPaidWorld(saved) && !isWorldUnlocked(saved))) return saved;
+      if (validName && canEnter(saved)) return saved;
+      const { home } = freePass.now() || {}; // the free session there is over: back to the world they came from
+      if (validName && THEME_CONFIGS[home] && canEnter(home)) return home;
     } catch (_) {}
     return first;
   });
@@ -63,8 +65,8 @@ export const ThemeProvider = ({ children }) => {
   // calendar-sharing popup baggage. Guards against unknown theme names.
   const setThemeDirect = useCallback((name) => {
     if (!THEME_CONFIGS[name] && !availableThemeNames.includes(name)) return;
-    // Never allow entering a locked paid world.
-    if (isPaidWorld(name) && !isWorldUnlocked(name)) return;
+    // Never allow entering a locked paid world (a free pass opens one for a session).
+    if (!canEnter(name)) return;
     setThemeName(name);
   }, []);
 
@@ -73,7 +75,7 @@ export const ThemeProvider = ({ children }) => {
   const setTheme = useCallback((name, _getSnapshot, currentThemeName) => {
     if (!THEME_CONFIGS[name] && !availableThemeNames.includes(name)) return;
     // Never allow entering a locked paid world.
-    if (isPaidWorld(name) && !isWorldUnlocked(name)) return;
+    if (!canEnter(name)) return;
 
     const sharingPref = localStorage.getItem(CALENDAR_SHARED_KEY);
 

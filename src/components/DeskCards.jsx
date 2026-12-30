@@ -17,12 +17,14 @@ const btn = (main) => ({
   fontFamily: FONT, fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer',
 });
 
-export default function DeskCards({ touring, itemCount, goFullscreen }) {
+export default function DeskCards({ touring, itemCount, goFullscreen, calm }) {
   const touch = useTouch();
   const [card, setCard] = useState(null);
   const [saved, setSaved] = useState(false);
   const count = useRef(itemCount);
   useEffect(() => { count.current = itemCount; });
+  const calmRef = useRef(false); // a big moment happened in this visit: "want more room?" waits for another day
+  useEffect(() => { if (calm) calmRef.current = true; }, [calm]);
 
   useEffect(() => { bumpDays(); keepStorage(); }, []);
 
@@ -34,12 +36,13 @@ export default function DeskCards({ touring, itemCount, goFullscreen }) {
     const t = setInterval(() => {
       if (shown) return clearInterval(t);
       const timer = timerStore.getState();
+      if (timer.isComplete && timer.mode === 'work') return; // never over a just finished session
       if (touch && (timer.isRunning || timer.isComplete)) return; // a phone is small: never over a session or its new plant
       const secs = (Date.now() - start) / 1000;
       if (secs > (touch ? 60 : 20) && inSafariTab() && !seen('safari')) return show('safari');
       if (secs < 45 || timerStore.getState().isRunning) return;
       if (backupDue(count.current)) return show('backup');
-      if (!touch && !seen('fullscreen') && !document.fullscreenElement) show('fullscreen');
+      if (!touch && !calmRef.current && !seen('fullscreen') && !document.fullscreenElement) show('fullscreen');
     }, 2000);
     return () => clearInterval(t);
   }, [touring, touch]);

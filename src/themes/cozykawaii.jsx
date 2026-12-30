@@ -16,6 +16,7 @@ import Mugzy from "../components/Mugzy";
 import FocusOverlay from "../components/FocusOverlay";
 import DeskCards from "../components/DeskCards";
 import DeskChoice from "../components/DeskChoice";
+import SessionEnd from "../components/session/SessionEnd";
 import { count } from '../utils/visitCounter';
 import { tourPending, onTourChange, takeHandlesTip } from "../utils/tourState";
 import { onFocusChange } from "../utils/focusBus";
@@ -36,7 +37,9 @@ import { findSpot } from '../utils/findSpot';
 import { SHAPE } from '../utils/plantArt';
 import { newsDue } from '../utils/news';
 import { sayHello } from '../utils/mugzyTalk';
+import { isRainy, tapOf } from '../utils/taps';
 import { tagOf, useGarden } from '../utils/garden';
+import { visiting } from '../utils/freePass';
 
 const Greenhouse = lazy(() => import('../components/garden/Greenhouse')); // its pictures load when you visit
 
@@ -192,8 +195,25 @@ export default function Cozykawaii() {
     setTimeout(() => setMovingIn(false), 1900);
   };
 
+  // With a free pass there is no question: they came to see the decorated room.
+  const guest = desk.choosing && visiting() === themeName;
+  useEffect(() => { if (guest) chooseDesk(true); }, [guest]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [moment, setMoment] = useState(false); // the big card after a session is open
+
+  // Someone puts a new thing on the desk: it sparkles when it is alive, and a rainy window starts to rain, with its sound.
+  const [putAt, setPutAt] = useState(Infinity);
+  const onPut = (data) => {
+    setPutAt((t) => Math.min(t, Date.now() - 50));
+    if (!isRainy(data?.name)) return;
+    if (soundManager.enabled) setTimeout(() => ambienceManager.rain(true), 60); // after the desk knows about the window
+    if (localStorage.getItem('cozydesk_tip_rain') === 'seen') return;
+    localStorage.setItem('cozydesk_tip_rain', 'seen');
+    setTimeout(() => mugzySay(`Listen, it's raining! ${isTouchOnly() ? 'Tap' : 'Click'} the window to turn the rain sound on or off.`), 1400);
+  };
+
   const addedAt = useRef(0);
   const addToDesk = (data) => {
+    onPut(data);
     const v = viewRef.current;
     if (layout.pan) { // the open panel would cover the new thing: put it away, and the thing is ready to be dragged
       addedAt.current = Date.now();
@@ -215,7 +235,14 @@ export default function Cozykawaii() {
   const [greenhouse, setGreenhouse] = useState(false);
   const garden = useGarden();
   const openGreenhouse = () => { soundManager.play('sfx_click_button'); mugzySay(null); setPanel(null); setSelectedId(null); setGreenhouse(true); };
+  // The first time there is a plant, Mugzy shows that it can stand on the desk. Not for people who already did that.
+  const [guide, setGuide] = useState(() => { try { return localStorage.getItem('cozydesk_tip_place') !== 'seen'; } catch { return false; } });
+  const guided = () => { setGuide(false); try { localStorage.setItem('cozydesk_tip_place', 'seen'); } catch { /* storage blocked */ } };
+  const hasPlant = desk.stickers.some((s) => s.name?.startsWith('plant-'));
+  useEffect(() => { if (guide && hasPlant) guided(); }, [guide, hasPlant]);
   const placePlant = (plant) => {
+    if (guide) setTimeout(() => mugzySay('There it is! Drag it anywhere you like.', 'wave'), 900);
+    guided();
     const spot = findSpot(desk, dimensions, SHAPE);
     desk.addStickerAtPosition(plant, spot.x, spot.y, spot);
     setGreenhouse(false);
@@ -255,8 +282,11 @@ export default function Cozykawaii() {
   // Ambience loop for the current world (none = silence). Tap sounds and the food
   // machine are per sticker name. Food machine state is NOT saved (component only).
   useEffect(() => { ambienceManager.setWorld(theme.ambience); }, [theme]);
+  const rainy = desk.stickers.some((s) => isRainy(s.name));
+  useEffect(() => { ambienceManager.setWindow(rainy); }, [rainy, themeName]);
   const [genTicks, setGenTicks] = useState({});
-  const isInteractive = (name) => !!(theme.stickerSounds?.[name] || theme.foodGenerators?.[name] || theme.lightToggles?.[name]);
+  const isInteractive = (name) => !!(theme.stickerSounds?.[name] || theme.foodGenerators?.[name] || theme.lightToggles?.[name] || tapOf(name));
+  const [pets, setPets] = useState({});      // sticker id → how often it was petted (not saved)
   const [litIds, setLitIds] = useState({});   // sticker id → light switched on (not saved)
   // Interactive sticker names already tapped once (they stop glowing). Saved as a small list.
   const [tappedNames, setTappedNames] = useState(() => {
@@ -265,10 +295,15 @@ export default function Cozykawaii() {
   // First time an interactive sticker is on the desk, Mugzy explains (once, ever).
   const hasInteractiveOnDesk = desk.stickers.some((s) => isInteractive(s.name));
   useEffect(() => {
-    if (!hasInteractiveOnDesk || localStorage.getItem('cozydesk_tip_interactive') === 'seen') return;
-    localStorage.setItem('cozydesk_tip_interactive', 'seen');
-    setTimeout(() => mugzySay("Psst… anything glowing is alive. Tap it! (Double-click one to resize it.)"), 600);
-  }, [hasInteractiveOnDesk]);
+    if (!hasInteractiveOnDesk || touring || talking || moment || greenhouse || localStorage.getItem('cozydesk_tip_interactive') === 'seen') return;
+    // The ready-made desks have such stickers from the first minute: he waits until the tour is over and nobody is focusing.
+    const t = setTimeout(() => {
+      if (timerStore.getState().isRunning) return;
+      localStorage.setItem('cozydesk_tip_interactive', 'seen');
+      mugzySay(isTouchOnly() ? 'Psst… anything glowing is alive. Tap it!' : 'Psst… anything glowing is alive. Click it! (Double-click one to resize it.)');
+    }, isNew ? 9000 : 1500);
+    return () => clearTimeout(t);
+  }, [hasInteractiveOnDesk, touring, talking, moment, greenhouse]); // eslint-disable-line react-hooks/exhaustive-deps
   const onStickerTap = (sticker) => {
     if (isInteractive(sticker.name) && !tappedNames.includes(sticker.name)) {
       const next = [...tappedNames, sticker.name];
@@ -277,7 +312,12 @@ export default function Cozykawaii() {
     }
     const snd = theme.stickerSounds?.[sticker.name];
     if (snd) soundManager.playUrl(snd);
-    if (theme.lightToggles?.[sticker.name]) {
+    const tap = tapOf(sticker.name);
+    if (tap?.rain) ambienceManager.rain(!ambienceManager.raining);
+    if (tap) soundManager.play(tap.pet ? 'sfx_place_note' : 'sfx_click_button');
+    if (tap?.music) { if (audioManager.isPlaying) { audioManager.pause(); return; } audioManager.play(); }
+    if (tap?.pet || tap?.music || (tap?.rain && ambienceManager.raining)) setPets((p) => ({ ...p, [sticker.id]: (p[sticker.id] || 0) + 1 }));
+    if (theme.lightToggles?.[sticker.name] || tap?.lights) {
       setLitIds((l) => ({ ...l, [sticker.id]: !l[sticker.id] }));
     }
     if (theme.foodGenerators?.[sticker.name]) {
@@ -504,6 +544,7 @@ export default function Cozykawaii() {
       onDrop={(e) => {
         // Let go over the buttons or a panel = changed their mind.
         if (e.target.closest?.('.cd-ui')) { e.preventDefault(); return; }
+        try { onPut(JSON.parse(e.dataTransfer.getData('application/json'))); } catch { /* not one of ours */ }
         desk.handleDeskDrop(e, deskRef.current);
       }}
     >
@@ -530,7 +571,8 @@ export default function Cozykawaii() {
 
       {/* ── One small card at a time: Safari warning, backup reminder or fullscreen tip ── */}
       <DeskCards
-        touring={touring || talking || desk.choosing || greenhouse || panel === 'settings'}
+        calm={moment}
+        touring={touring || talking || moment || desk.choosing || greenhouse || panel === 'settings'}
         itemCount={desk.stickers.length + desk.notes.length + desk.papers.length}
         goFullscreen={toggleFullscreen}
       />
@@ -782,7 +824,9 @@ export default function Cozykawaii() {
           tag={sticker.name?.startsWith('plant-') ? tagOf(sticker.name, garden) : undefined}
           seed={sticker.id}
           interactive={isInteractive(sticker.name)}
-          glow={isInteractive(sticker.name) && !tappedNames.includes(sticker.name)}
+          justPut={sticker.id >= putAt}
+          glow={!touring && !focusActive && isInteractive(sticker.name) && !tappedNames.includes(sticker.name)}
+          hearts={pets[sticker.id]}
           lit={!!litIds[sticker.id]}
           litSrc={theme.lightToggles?.[sticker.name]}
           onDragMove={data => desk.resizeAttachedStickers(
@@ -830,7 +874,9 @@ export default function Cozykawaii() {
           tag={sticker.name?.startsWith('plant-') ? tagOf(sticker.name, garden) : undefined}
           seed={sticker.id}
           interactive={isInteractive(sticker.name)}
-          glow={isInteractive(sticker.name) && !tappedNames.includes(sticker.name)}
+          justPut={sticker.id >= putAt}
+          glow={!touring && !focusActive && isInteractive(sticker.name) && !tappedNames.includes(sticker.name)}
+          hearts={pets[sticker.id]}
           lit={!!litIds[sticker.id]}
           litSrc={theme.lightToggles?.[sticker.name]}
           onDragMove={data => desk.resizeAttachedStickers(
@@ -970,19 +1016,23 @@ export default function Cozykawaii() {
 
       {/* ── The plant that grows while you focus, and its greenhouse ── */}
       <Plant phone={layout.pan} bottom={layout.pan && !layout.side ? window.innerHeight - layout.areaH + 32 : 14} right={layout.side ? (layout.low ? 20 : 258) : layout.pan ? 8 : 20} onOpen={openGreenhouse} />
-      {greenhouse && <Suspense fallback={null}><Greenhouse onPlace={placePlant} onClose={() => setGreenhouse(false)} /></Suspense>}
+      {greenhouse && <Suspense fallback={null}><Greenhouse guide={guide && !touring && !talking} onGuided={guided} phone={layout.pan} onPlace={placePlant} onClose={() => setGreenhouse(false)} /></Suspense>}
 
       {/* ── Mugzy's talking box ── */}
-      {desk.choosing && <DeskChoice key={themeName} onChoose={chooseDesk} />}
+      {desk.choosing && !guest && <DeskChoice key={themeName} onChoose={chooseDesk} />}
       {!desk.choosing && !movingIn && <Story
         touring={touring}
         empty={desk.isEmpty}
         greenhouse={greenhouse}
         onGreenhouse={setGreenhouse}
+        onPanel={setPanel}
         phone={layout.pan}
         isNew={isNew}
         setBusy={(on) => { setTalking(on); if (on) { setPanel(null); setSelectedId(null); setFolded(false); } }}
       />}
+
+      {/* ── After a session: a new plant, the free pass ── */}
+      <SessionEnd onBusy={(on) => { setMoment(on); if (on) { setPanel(null); setSelectedId(null); mugzySay(null); } }} />
 
       {/* ── Layer context menu ── */}
       {contextMenu && (

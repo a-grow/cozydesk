@@ -24,7 +24,7 @@ export default function Plant({ phone, bottom, right, onOpen }) {
   const shownRef = useRef(shown);
   useEffect(() => { shownRef.current = shown; });
   useEffect(() => garden.onBloom((plant) => {
-    if (!shownRef.current) return;
+    if (!shownRef.current || !timerStore.getState().isRunning) return; // at the end of a session it gets the big card (session/SessionEnd.jsx)
     fireTaskComplete();
     mugzySay(`Look, a ${plant.title}! Press it and we'll put it in the greenhouse.`);
   }), []);

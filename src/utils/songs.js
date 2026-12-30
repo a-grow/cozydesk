@@ -7,9 +7,8 @@ const INFO = [
   ['mountain-spring', 'Mountain Spring', 'Kaazoom', -14.0], ['chinese-harmony', 'Chinese Harmony', 'LunarBoomMusic', -14.0], ['wither-tears', 'Wither Tears', 'MCCB Visuals', -14.0],
   ['strawberry-mousse', 'Strawberry Mousse', 'Bluelike_U', -15.9], ['Mochi Tea Party', 'Mochi Tea Party', 'Cavnai', -13.9], ['Mossy Tea Picnic', 'Mossy Tea Picnic', 'Cavnai', -14.1],
   ['magical-burger-town', 'Magical Burger Town', 'RuminaMusic', -12.9],
-  // the six by lofi_nemuko have Japanese titles, these are ours. They are in YouTube Content ID: never use them in our own videos.
-  ['lofi-222194', 'Soda Lollipop', 'lofi_nemuko', -14.1], ['lofi-218436', 'Shall We Go Home', 'lofi_nemuko', -14.0], ['lofi-218275', 'Fluffy Nap', 'lofi_nemuko', -14.2],
-  ['lofi-217666', 'Soap Bubbles', 'lofi_nemuko', -14.3], ['lofi-217665', 'Look Up, a Wishing Star', 'lofi_nemuko', -14.5], ['kawaiilofi-215774', 'Breezy Picnic', 'lofi_nemuko', -14.2],
+  ['calm-rain-chill-kawaii', 'Calm Rain', 'Abdipr', -15.9], ['heart-bubbles', 'Heart Bubbles', 'Babyboo13', -12.9], ['zephiramusic-cute-lofi', 'Cute Lo-Fi', 'ZephiraMusic', -15.1],
+  ['lofi-music-cafe-evening', 'Cafe Evening', 'KayukiStudio', -16.0], ['relaxing-morning-jazzy', 'Relaxing Morning', 'Abdipr', -16.0], ['lofi-study-session', 'Lo-Fi Study Session', 'Alex Morgan', -10.4],
   ['peaceful-cafe-jazz', 'Peaceful Cafe Jazz', 'Alex Morgan', -10.2], ['lemonmusiclab', 'Lo-Fi', 'LemonMusicLab', -10.4], ['lofi-production', 'Lo-Fi', 'Lofi Production', -13.7], ['lofi_library-coffee', 'Coffee', 'Lofi Library', -12.0],
   ['galactic-contact', 'Galactic Contact', 'Geoff Harvey', -11.5], ['planetarium', 'Planetarium', 'Geoff Harvey', -14.0], ['starfleet-command', 'Command', 'Geoff Harvey', -15.7], ['blue-nebulae', 'The Blue Nebulae', 'Geoff Harvey', -14.8],
   ['string-quartet-elegance', 'String Quartet Elegance', 'Alex Morgan', -10.1], ['Tea at Baker Street', 'Tea at Baker Street', 'Cavnai', -14.1],

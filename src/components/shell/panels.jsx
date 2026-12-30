@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTheme } from '../../themes/ThemeContext';
-import { setMotion, useMotion } from '../../utils/motion';
+import { aliveOf, setMotion, useMotion } from '../../utils/motion';
+import { tapOf } from '../../utils/taps';
 import { getThemeStickers } from '../../themes/themeRegistry';
 import { soundManager } from '../../utils/soundManager';
 import { countsOn, setCounts } from '../../utils/visitCounter';
@@ -8,6 +9,7 @@ import { startTour } from '../../utils/tourState';
 import { thumbOf } from '../../utils/lightArt';
 import { garden, useGarden } from '../../utils/garden';
 import { useTouch } from '../../utils/deskView';
+import Badge from './Badge';
 import Switch from './Switch';
 import InstallButton from '../InstallButton';
 import logo from '../../assets/logo/cozydesk-logo-stacked.webp';
@@ -41,25 +43,32 @@ function Thing({ data, src, label, onAdd, className = 'cd-thing', badges, title 
   );
 }
 
-const nice = (file) => file.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]/g, ' ');
+// Files keep their old name because saved desks look for it. The name people see: here.
+const NAMES = { 'lofilightswords.png': 'neon guitars', 'lofipostermovie1.png': 'poster Neon Coast', 'lofipostermovie2.png': 'poster Star Courier', 'lofipostermovie3.png': 'poster Umbrella For Two' };
+const nice = (file) => NAMES[file] || file.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]/g, ' ');
 
 export function StickersPanel({ stickers, onAdd }) {
   const { theme } = useTheme();
-  const live = (n) => !!(theme.stickerSounds?.[n] || theme.foodGenerators?.[n] || theme.lightToggles?.[n]);
-  const moves = (n) => /\.webp$/i.test(n); // all animated stickers are .webp
+  const live = (n) => !!(theme.stickerSounds?.[n] || theme.foodGenerators?.[n] || theme.lightToggles?.[n] || tapOf(n));
+  const moves = (n) => /\.webp$/i.test(n) || !!aliveOf(n); // moving pictures are .webp, the others move by code (utils/motion.js)
+  const touch = useTouch();
   return (
+    <>
+    {/* What the two little signs mean. Mugzy shows them in the tour (story/Signs.jsx). */}
+    <p className="cd-signs"><span><Badge kind="live" /> {touch ? 'Tap' : 'Click'} to play</span><span><Badge kind="moves" /> Animated</span></p>
     <div className="cd-grid">
       {stickers.map((s) => (
         <Thing
           key={s.name} data={s} src={thumbOf(s.src)} label={nice(s.name)} onAdd={onAdd} className="cd-sticker"
-          title={live(s.name) ? 'Interactive! Tap it on your desk' : moves(s.name) ? 'Animated' : nice(s.name)}
+          title={live(s.name) ? touch ? 'Tap it on your desk to play' : 'Click it on your desk to play' : moves(s.name) ? 'Animated' : nice(s.name)}
           badges={<>
-            {live(s.name) && <i className="cd-badge cd-badge-live" aria-hidden="true">✨</i>}
-            {moves(s.name) && <i className="cd-badge cd-badge-moves" aria-hidden="true">▶</i>}
+            {live(s.name) && <span className="cd-badge cd-badge-live"><Badge kind="live" /></span>}
+            {moves(s.name) && <span className="cd-badge cd-badge-moves"><Badge kind="moves" /></span>}
           </>}
         />
       ))}
     </div>
+    </>
   );
 }
 

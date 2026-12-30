@@ -418,6 +418,12 @@ const updateNote = (id, data) => {
     // background art (1920x1080, drawn 'cover' + centred). Wall = x150 y15 w1480 h732 on that art.
     // Only sets where a NEW sticker first appears; saved desks are untouched.
     let wall = null;
+    // A window starts big and with its middle where it was let go, so you see what moves outside right away.
+    if (!size && sticker.name.includes('window') && !sticker.name.includes('window-wall')) {
+      size = { w: 0.24, h: 0.32 };
+      xRatio = Math.max(0.01, Math.min(0.75, xRatio - 0.12));
+      yRatio = Math.max(0.01, yRatio - 0.14);
+    }
     if (sticker.name.includes('window-wall') && dimensions.width && dimensions.height) {
       const s = Math.max(dimensions.width / 1920, dimensions.height / 1080);
       const ox = (dimensions.width - 1920 * s) / 2;

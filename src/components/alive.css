@@ -33,9 +33,78 @@
 .al-breathe { transform-origin: 50% 100%; animation: al-breathe 4.4s ease-in-out infinite; }
 @keyframes al-breathe { 50% { transform: scale(1.004, 1.016); } }
 
+/* Views outside a window: only drawn where the sky is (mask), so everything passes behind the frame, trees and houses. */
+.al-view, .al-leaves, .al-neon, .al-lane, .al-lamp { position: absolute; inset: 0; pointer-events: none; }
+.al-view { overflow: hidden; container-type: size; -webkit-mask: center / 100% 100% no-repeat; mask: center / 100% 100% no-repeat; }
+.al-back { transform: scaleX(-1); }
+.al-fly { position: absolute; left: 0; animation: al-often 24s linear infinite both; will-change: transform; }
+.al-slow { animation-name: al-slow; } .al-rare { animation-name: al-rare; } .al-star { animation-name: al-star; animation-timing-function: ease-in; }
+@keyframes al-often { 0% { transform: translateX(calc(var(--w) * -1.3cqw)); } 58%, 100% { transform: translateX(104cqw); } }
+@keyframes al-slow { 0% { transform: translateX(calc(var(--w) * -1.3cqw)); } 100% { transform: translateX(104cqw); } }
+@keyframes al-rare { 0% { transform: translateX(calc(var(--w) * -1.3cqw)); } 26%, 100% { transform: translateX(104cqw); } }
+@keyframes al-star { 0%, 90% { transform: translate(24cqw, 0); opacity: 0; } 91% { opacity: 1; } 94% { opacity: 1; } 96%, 100% { transform: translate(64cqw, 26cqh); opacity: 0; } }
+.al-bob { display: block; animation: al-bob 3.4s ease-in-out infinite alternate; }
+@keyframes al-bob { from { transform: translateY(-1.1cqh); } to { transform: translateY(1.1cqh); } }
+.al-boat { animation-name: al-rock; transform-origin: 50% 90%; } @keyframes al-rock { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+.al-plane { animation-duration: 5s; } .al-shooting-star { animation: none; } .al-balloon-pastel, .al-balloon-warm { animation-duration: 7s; }
+.al-pic { display: block; width: 100%; background: 0 0 / 100% 100% no-repeat; }
+.al-wings { background-size: 200% 100%; animation: al-flap 0.44s steps(1) infinite; } @keyframes al-flap { 50% { background-position: 100% 0; } }
+.al-fly svg { display: block; width: 100%; overflow: visible; fill: rgba(70, 48, 38, 0.72); }
+.al-wing { animation: al-gull 0.95s ease-in-out infinite alternate; } @keyframes al-gull { from { transform: scaleY(1.15); } to { transform: scaleY(-0.35); } }
+.al-nightplane { position: relative; display: block; width: 100%; aspect-ratio: 5; }
+.al-nightplane i { position: absolute; top: 30%; width: max(2px, 0.55cqw); aspect-ratio: 1; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 5px 1px rgba(255, 240, 200, 0.8); }
+.al-nightplane i:nth-child(2) { left: 42%; top: 8%; } .al-nightplane i:nth-child(3) { left: 84%; background: #ff6a5e; box-shadow: 0 0 6px 2px rgba(255, 90, 80, 0.85); animation: al-blink 1.3s steps(1) infinite; }
+@keyframes al-blink { 40% { opacity: 0.05; } }
+.al-shoot { display: block; height: max(1.5px, 0.35cqw); border-radius: 9px; background: linear-gradient(90deg, transparent, rgba(255, 250, 225, 0.95)); transform: rotate(27deg); }
+.al-flutter { position: absolute; pointer-events: none; animation: al-flutter 11s ease-in-out infinite; } .al-flutter .al-wings { animation-duration: 0.3s; }
+/* It looks to the right: out to the right, then it turns round (mirrored, 0.2 s) and flies back to the left. */
+@keyframes al-flutter { 0% { transform: translate(0%, 0%) scaleX(1) rotate(0deg); } 22% { transform: translate(110%, -90%) scaleX(1) rotate(-9deg); } 40% { transform: translate(210%, -10%) scaleX(1) rotate(7deg); } 49% { transform: translate(240%, -110%) scaleX(1) rotate(0deg); } 51% { transform: translate(240%, -110%) scaleX(-1) rotate(0deg); } 74% { transform: translate(100%, 20%) scaleX(-1) rotate(7deg); } 98% { transform: translate(0%, 0%) scaleX(-1) rotate(0deg); } 100% { transform: translate(0%, 0%) scaleX(1) rotate(0deg); } }
+.al-leaves { container-type: size; }
+.al-leaves i { position: absolute; top: 36%; width: 2.2%; animation: al-leaf 19s linear infinite both; } @keyframes al-leaf { 0%, 8% { transform: none; opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 84%, 100% { transform: translate(17cqw, 53cqh); opacity: 0; } }
+.al-leaves b { display: block; aspect-ratio: 0.75; border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #d9b544, #8f9a35); animation: al-leaf-turn 2.6s ease-in-out infinite alternate; } @keyframes al-leaf-turn { from { transform: translateX(-90%) rotate(-50deg); } to { transform: translateX(90%) rotate(55deg); } }
+.al-neon { left: 17%; top: 35%; right: 56%; bottom: 36%; border-radius: 40%; background: radial-gradient(closest-side, rgba(255, 170, 60, 0.4), transparent); animation: al-neon 7s linear infinite; }
+@keyframes al-neon { 0%, 60%, 64%, 68%, 100% { opacity: 1; } 30% { opacity: 0.55; } 62%, 66% { opacity: 0.1; } }
+.al-twinkle, .al-bulb { position: absolute; aspect-ratio: 1; pointer-events: none; translate: -50% -50%; border-radius: 50%; }
+.al-twinkle { background: radial-gradient(circle, #fff 0 8%, rgba(255, 252, 225, 0.75) 16%, rgba(255, 250, 215, 0.22) 42%, transparent 66%); animation: al-twinkle 4.95s ease-in-out infinite; } @keyframes al-twinkle { 0%, 60%, 100% { transform: scale(0.4); opacity: 0; } 30% { transform: scale(1.15); opacity: 1; } }
+.al-bulb { background: radial-gradient(circle, rgba(255, 244, 190, 0.9), rgba(255, 214, 110, 0.42) 34%, transparent 68%); animation: al-bulb 4.95s ease-in-out infinite; } @keyframes al-bulb { 0%, 100% { opacity: 0.12; } 45% { opacity: 0.95; } }
+.al-purple { background: radial-gradient(circle, rgba(255, 226, 255, 0.95), rgba(214, 140, 255, 0.5) 36%, transparent 68%); }
+/* One painted star shines: a big soft glow, and the star itself almost white. */
+.al-painted { position: absolute; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgba(250, 255, 190, 0.95), rgba(236, 255, 140, 0.45) 45%, transparent 70%); scale: 2; border-radius: 50%; animation: al-star-on 1.45s ease-in-out both; }
+.al-painted::before { content: ''; position: absolute; inset: 24%; background: #fffef0; clip-path: polygon(50% 0, 63% 33%, 98% 36%, 71% 58%, 80% 93%, 50% 74%, 20% 93%, 29% 58%, 2% 36%, 37% 33%); }
+@keyframes al-star-on { 0%, 100% { opacity: 0; transform: scale(0.6); } 45% { opacity: 1; transform: scale(1.12) rotate(8deg); } }
+/* Someone is typing: two lines of code and a cursor on the Lo-Fi computer. */
+.al-code { position: absolute; left: 14.5%; top: 47.6%; width: 27%; height: 5%; pointer-events: none; }
+.al-code i { position: absolute; left: 0; height: 20%; border-radius: 1px; background: repeating-linear-gradient(90deg, #7be37d 0 14%, transparent 14% 17%, #7be37d 17% 24%, transparent 24% 28%); transform-origin: 0 50%; animation: al-type 9s steps(14) infinite; width: 82%; opacity: 0.9; } .al-code i:nth-child(2) { top: 55%; width: 58%; animation-name: al-type2; }
+.al-code b { position: absolute; top: 50%; left: 62%; width: 2.6%; height: 40%; background: #b8ffb9; animation: al-blink 1.1s steps(1) infinite; }
+@keyframes al-type { 0% { transform: scaleX(0); } 40%, 94% { transform: none; } 95%, 100% { transform: scaleX(0); } } @keyframes al-type2 { 0%, 45% { transform: scaleX(0); } 75%, 94% { transform: none; } 95%, 100% { transform: scaleX(0); } }
+
+.al-airship, .al-airship-red { animation-duration: 6s; }
+/* Clockwork: one tooth, a rest, one tooth. At rest every tooth stands exactly on a painted one. */
+.al-gear { position: absolute; aspect-ratio: 1; pointer-events: none; margin: 0; translate: -50% -50%; background: center / 100% 100% no-repeat; animation: al-gear 44s linear infinite; }
+@keyframes al-gear { 0% { transform: none; } 3.8% { transform: rotate(0deg); } 4.6% { transform: rotate(20.2deg); } 5% { transform: rotate(18deg); } 8.8% { transform: rotate(18deg); } 9.6% { transform: rotate(38.2deg); } 10% { transform: rotate(36deg); } 13.8% { transform: rotate(36deg); } 14.6% { transform: rotate(56.2deg); } 15% { transform: rotate(54deg); } 18.8% { transform: rotate(54deg); } 19.6% { transform: rotate(74.2deg); } 20% { transform: rotate(72deg); } 23.8% { transform: rotate(72deg); } 24.6% { transform: rotate(92.2deg); } 25% { transform: rotate(90deg); } 28.8% { transform: rotate(90deg); } 29.6% { transform: rotate(110.2deg); } 30% { transform: rotate(108deg); } 33.8% { transform: rotate(108deg); } 34.6% { transform: rotate(128.2deg); } 35% { transform: rotate(126deg); } 38.8% { transform: rotate(126deg); } 39.6% { transform: rotate(146.2deg); } 40% { transform: rotate(144deg); } 43.8% { transform: rotate(144deg); } 44.6% { transform: rotate(164.2deg); } 45% { transform: rotate(162deg); } 48.8% { transform: rotate(162deg); } 49.6% { transform: rotate(182.2deg); } 50% { transform: rotate(180deg); } 53.8% { transform: rotate(180deg); } 54.6% { transform: rotate(200.2deg); } 55% { transform: rotate(198deg); } 58.8% { transform: rotate(198deg); } 59.6% { transform: rotate(218.2deg); } 60% { transform: rotate(216deg); } 63.8% { transform: rotate(216deg); } 64.6% { transform: rotate(236.2deg); } 65% { transform: rotate(234deg); } 68.8% { transform: rotate(234deg); } 69.6% { transform: rotate(254.2deg); } 70% { transform: rotate(252deg); } 73.8% { transform: rotate(252deg); } 74.6% { transform: rotate(272.2deg); } 75% { transform: rotate(270deg); } 78.8% { transform: rotate(270deg); } 79.6% { transform: rotate(290.2deg); } 80% { transform: rotate(288deg); } 83.8% { transform: rotate(288deg); } 84.6% { transform: rotate(308.2deg); } 85% { transform: rotate(306deg); } 88.8% { transform: rotate(306deg); } 89.6% { transform: rotate(326.2deg); } 90% { transform: rotate(324deg); } 93.8% { transform: rotate(324deg); } 94.6% { transform: rotate(344.2deg); } 95% { transform: rotate(342deg); } 98.8% { transform: rotate(342deg); } 99.6% { transform: rotate(362.2deg); } 100% { transform: rotate(360deg); } }
+.al-hiss i { animation: al-hiss 11s ease-out infinite both; }
+@keyframes al-hiss { 0% { opacity: 0; transform: translateY(20%) scale(0.5, 0.3); } 6% { opacity: 0.85; transform: translateY(0) scale(0.9, 0.8); } 24%, 100% { opacity: 0; transform: translateY(-45%) scale(1.5, 1.35); } }
+/* Rain in daylight is white, not purple. */
+.al-day .al-fall { filter: saturate(0.25) brightness(1.45); } .al-day .al-fall i { opacity: 0.95; } .al-day .al-drop { filter: saturate(0.3) brightness(1.35); }
+
+/* Taps (utils/taps.js) */
+.al-lamp { container-type: size; opacity: 0; transition: opacity 0.35s ease; } .al-lit { opacity: 1; }
+.al-lamp i { mix-blend-mode: screen; position: absolute; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; animation: al-warm 3.8s ease-in-out infinite; } @keyframes al-warm { 50% { opacity: 0.8; } }
+.al-lamp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: brightness(1.55) saturate(1.2); }
+.al-hearts { position: absolute; pointer-events: none; z-index: 3; }
+.al-notes i { color: #f6b23c; text-shadow: 0 0 3px #4a2812, 0 2px 5px rgba(60, 30, 15, 0.45); }
+.al-hearts i { position: absolute; font: normal 32px/1 'Nunito', sans-serif; color: #f2718f; text-shadow: 0 0 3px #fff, 0 2px 5px rgba(90, 30, 40, 0.35); opacity: 0; animation: al-heart 1.5s ease-out both; }
+@keyframes al-heart { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.2); } 18% { opacity: 1; transform: translate(calc(-50% + var(--x) * 0.4), -16px) scale(calc(var(--k) * 1.15)); } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), -92px) scale(var(--k)); } }
+
+.al-drips i { filter: drop-shadow(0 2px 3px rgba(40, 50, 90, 0.4)); }
+.al-new { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.al-new i { position: absolute; width: clamp(24px, 15%, 50px); aspect-ratio: 1; translate: -50% -50%; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 2px 4px rgba(120, 60, 0, 0.55)); opacity: 0; animation: al-new 1.2s ease-out both; }
+.al-new i::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, #ffd23c, #f58a07); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+@keyframes al-new { 0% { opacity: 0; transform: scale(0) rotate(-30deg); } 35% { opacity: 1; transform: scale(1.1); } 60% { opacity: 1; transform: scale(0.9) rotate(12deg); } 100% { opacity: 0; transform: scale(0.2) rotate(40deg); } }
+
 /* The little tag on a plant you grew */
 .st-tag { position: absolute; left: 50%; bottom: calc(100% + 30px); z-index: 30; transform: translateX(-50%) scale(var(--cd-k, 1)); transform-origin: 50% 100%; pointer-events: none; padding: 7px 15px 8px; border-radius: 14px; background: #fffaf1; box-shadow: 0 5px 16px rgba(60, 30, 15, 0.3); font: 800 15px/1.25 'Nunito', sans-serif; color: #4b3323; white-space: nowrap; text-align: center; animation: st-tag 0.22s ease-out; }
 .st-tag small { display: block; font-size: 12.5px; font-weight: 700; color: #7c5d45; }
 .st-tag-low { bottom: auto; top: calc(100% + 30px); transform-origin: 50% 0; }
 @keyframes st-tag { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .al-steam, .al-rain, .al-water i { display: none; } .al-sway, .al-breathe, .st-tag { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .al-view, .al-flutter, .al-leaves, .al-gear, .al-twinkle, .al-painted, .al-bulb, .al-code, .al-steam, .al-rain, .al-new, .al-water i { display: none; } .al-sway, .al-breathe, .st-tag { animation: none; } }

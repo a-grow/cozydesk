@@ -128,9 +128,11 @@ body { height: 100dvh; }
 .cd-sticker img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .cd-sticker:hover img, .cd-thing:hover img, .cd-color:hover img { transform: scale(1.08); }
 .cd-panel img { transition: transform 0.15s ease; }
-.cd-badge { position: absolute; font-style: normal; font-size: 13px; line-height: 1; }
-.cd-badge-live { top: 5px; right: 6px; }
-.cd-badge-moves { bottom: 6px; left: 7px; color: #2fbf64; filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8)); }
+.cd-signs { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 10px; padding: 9px 13px; border-radius: 14px; background: var(--cd-head); font-size: 14.5px; font-weight: 800; }
+.cd-signs span { display: flex; align-items: center; gap: 7px; }
+.cd-badge { position: absolute; line-height: 0; } .cd-badge-live { top: 4px; right: 4px; } .cd-badge-moves { bottom: 4px; left: 4px; }
+.cd-sign { display: inline-block; flex: none; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: #f39a1d; box-shadow: 0 1px 4px rgba(50, 25, 10, 0.4); line-height: 0; }
+.cd-sign svg { width: 100%; height: 100%; fill: #fff; } .cd-sign-moves { background: #23a457; }
 .cd-things { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .cd-shell button.cd-thing { padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; font-size: 13px; font-weight: 800; }
 .cd-thing img { height: 72px; max-width: 100%; object-fit: contain; }

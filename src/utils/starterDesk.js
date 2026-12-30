@@ -21,8 +21,8 @@ const LAYOUTS = {
     stickers: [
       ['cozystringlights', -595, -592, 500, 138],
       ['cozyplantshanging', 240, -592, 170, 151],
-      ['cozywindowblue', -240, -505, 420, 351],
-      ['cozyspringflowers', 62, -318, 122, 154],
+      ['cozywindowrainy', -255, -510, 450, 337],
+      ['cozyspringflowers', 66, -328, 118, 149],
       ['cozyshelfplushies', -545, -165, 200, 113],
       ['cozyplantsucculent', -590, -30, 105, 127],
       ['cozycapybarareadbook', -480, 10, 205, 160],

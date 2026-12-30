@@ -27,6 +27,19 @@ body.cozy-talking .gd-say { visibility: hidden; }
 .tb-all button:focus-visible { outline: 3px solid #3a2010; outline-offset: 2px; }
 .tb-ring { position: absolute; border-radius: 36px; box-shadow: 0 0 0 200vmax rgba(38, 20, 10, 0.56); pointer-events: none; transition: left 0.35s ease, top 0.35s ease, width 0.35s ease, height 0.35s ease; }
 .tb-ring::after { content: ''; position: absolute; inset: -5px; border-radius: 41px; border: 5px solid #ffb23c; box-shadow: 0 0 0 6px rgba(255, 214, 130, 0.45), 0 0 36px 8px rgba(255, 200, 90, 0.6); animation: tb-ring 0.9s ease-in-out infinite alternate; }
+/* Two stickers shine at the same time, each with its own little message (Signs.jsx). */
+.tb-holes { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tb-lit { position: absolute; border-radius: 20px; border: 4px solid #ffb23c; margin: -4px; box-shadow: 0 0 0 5px rgba(255, 214, 130, 0.45), 0 0 30px 6px rgba(255, 200, 90, 0.6); pointer-events: none; animation: tb-ring 0.9s ease-in-out infinite alternate; }
+.cd-sign-big { position: absolute; z-index: 1; width: 40px; height: 40px; border-width: 3px; translate: -50% -50%; animation: tb-sign-hop 0.6s ease-in-out infinite alternate; }
+@keyframes tb-sign-hop { from { transform: scale(0.94) rotate(-6deg); } to { transform: scale(1.14) rotate(6deg); } }
+.tb-sign { position: absolute; z-index: 2; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 22px; background: #fff8ec; border: 4px solid #e0a75c; box-shadow: 0 10px 28px rgba(30, 14, 6, 0.5); font-size: 15.5px; font-weight: 700; line-height: 1.25; animation: tb-sign-in 0.4s cubic-bezier(0.3, 1.6, 0.6, 1); }
+.tb-sign b { display: block; font-size: 20px; font-weight: 800; color: #c9501c; }
+.tb-sign .cd-sign { width: 38px; height: 38px; border-width: 3px; }
+.tb-sign::before { content: ''; position: absolute; width: 16px; height: 16px; background: #fff8ec; border: solid #e0a75c; border-width: 0 0 4px 4px; transform: rotate(45deg); left: -12px; top: calc(50% - 10px); border-bottom-left-radius: 5px; }
+.tb-sign-down::before { left: clamp(14px, calc(var(--x) - 14px), 212px); top: auto; bottom: -12px; transform: rotate(-45deg); }
+.tb-sign-up::before { left: clamp(14px, calc(var(--x) - 14px), 212px); top: -12px; transform: rotate(135deg); }
+@keyframes tb-sign-in { from { opacity: 0; transform: scale(0.6); } }
+.tb-all .tb-got { position: absolute; z-index: 2; }
 /* The same soft dark while nothing is pointed at. */
 .tb-shade { position: absolute; inset: 0; background: rgba(38, 20, 10, 0.56); pointer-events: none; }
 .tb-fade { animation: tb-dim 0.5s ease-out; }
@@ -45,4 +58,6 @@ body.cozy-talking .gd-say { visibility: hidden; }
   .tb-foot { min-height: 40px; }
   .tb-all .tb-next { min-height: 44px; font-size: 16.5px; padding: 0 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .tb, .tb-mugzy, .tb-next span, .tb-ring, .tb-ring::after, .tb-shade, .tb-hand svg { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tb, .tb-mugzy, .tb-next span, .tb-ring, .tb-ring::after, .tb-shade, .tb-hand svg, .tb-lit, .tb-sign, .cd-sign-big { animation: none; transition: none; } }
+/* A phone held sideways: next to the plant, not over it (the first plant in the greenhouse). */
+@media (max-height: 520px) { .tb.tb-aside { left: auto; right: 14px; width: 56vw; min-height: 120px; transform: none; animation: none; } }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   THEME_CONFIGS,
@@ -11,12 +11,15 @@ import { isPaidWorld, isWorldUnlocked, verifyAndUnlock, paidWorlds } from '../..
 import { WORLD_PICTURES } from '../../themes/worldPictures';
 import { soundManager } from '../../utils/soundManager';
 import { thumbOf } from '../../utils/lightArt';
+import { usePass, visiting } from '../../utils/freePass';
+import { count } from '../../utils/visitCounter';
+import ticket from '../../assets/onboarding/free-pass.webp';
 
 // Flavor text and price come from each world's world.js.
 const FLAVOR = Object.fromEntries(WORLDS.filter((w) => w.flavor).map((w) => [w.key, w.flavor]));
 const PRICE = Object.fromEntries(WORLDS.filter((w) => w.price).map((w) => [w.key, w.price]));
 
-const BUNDLE_TEXT = "Café, Steampunk, Space Cruiser and Ancient Dynasty, all in one. Buy once, they're all yours.";
+const BUNDLE_TEXT = "Café, Steampunk, Space Cruiser and Ancient Dynasty, all in one. Buy once, they're all yours. New worlds are included too.";
 
 // What is inside a world: counted from its folder, so it is always true.
 function inside(world) {
@@ -34,13 +37,19 @@ const overlay = {
   padding: '24px',
 };
 
-export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
+// `start` = open straight on the key screen of that world (from the card after a free session).
+export default function WorldGalleryModal({ currentTheme, onPick, onClose, start = null }) {
+  const pass = usePass();
   // When set to a world key, we're showing that world's unlock preview screen.
-  const [previewWorld, setPreviewWorld] = useState(null);
+  const [previewWorld, setPreviewWorld] = useState(start);
   // When true, we're showing the key-entry screen for the current previewWorld.
-  const [enteringKey, setEnteringKey] = useState(false);
+  const [enteringKey, setEnteringKey] = useState(!!start);
   const [keyInput, setKeyInput] = useState('');
   const [keyStatus, setKeyStatus] = useState(null); // null | 'checking' | 'invalid' | 'network' | 'success'
+
+  // Anonymous counts, only for people who are counted (utils/visitCounter.js).
+  useEffect(() => { if (!start) count('app-shop-open', 'App: opened the shop'); }, [start]);
+  useEffect(() => { if (previewWorld && !start) count(`app-look-${previewWorld}`, `App: looked at ${previewWorld}`); }, [previewWorld, start]);
 
   // The world a successful unlock should drop the user into.
   // For the bundle screen we use 'cafe' (verifyAndUnlock tries cafe, then the bundle).
@@ -176,7 +185,7 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
   function handleCardClick(key) {
     const paid = isPaidWorld(key);
     const unlocked = isWorldUnlocked(key);
-    if (paid && !unlocked) {
+    if (paid && !unlocked && !(visiting() === key && key !== currentTheme)) {
       setPreviewWorld(key);   // open the unlock preview
     } else {
       soundManager.play('sfx_place_note');
@@ -222,7 +231,7 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
             })()}
             <button
               type="button"
-              onClick={() => window.open(THEME_GUMROAD_URLS[previewWorld], '_blank', 'noopener,noreferrer')}
+              onClick={() => { count(`app-buy-${previewWorld}`, `App: pressed buy (${previewWorld})`); window.open(THEME_GUMROAD_URLS[previewWorld], '_blank', 'noopener,noreferrer'); }}
               style={{
                 padding: '13px 30px', borderRadius: '30px', border: '1px solid rgba(255,240,200,0.6)', cursor: 'pointer',
                 fontWeight: 800, fontSize: '17px', fontFamily: "'Nunito', sans-serif",
@@ -283,6 +292,20 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
           Each world is its own cozy place to work.
         </div>
 
+        {pass?.s === 'waiting' && !paidWorlds().every((w) => isWorldUnlocked(w)) && (
+          <button
+            type="button"
+            onClick={() => { soundManager.play('sfx_click_button'); onClose(); window.dispatchEvent(new Event('cozydesk-pass')); }}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '18px', width: '100%', marginBottom: '20px', padding: '10px 16px', borderRadius: '16px', cursor: 'pointer',
+              border: '2px dashed #e2a33a', background: '#fff0cf', color: '#4b3b2a', fontFamily: "'Nunito', sans-serif", fontSize: '16.5px', fontWeight: 800,
+            }}
+          >
+            <img src={ticket} alt="" style={{ width: '148px', flex: 'none', filter: 'drop-shadow(0 4px 6px rgba(80,45,10,0.35))' }} />
+            <span>You have a Free Pass! Try a world for 1 session</span>
+          </button>
+        )}
+
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
@@ -325,8 +348,7 @@ export default function WorldGalleryModal({ currentTheme, onPick, onClose }) {
                     fontSize: '12px', fontWeight: 700,
                     display: 'flex', alignItems: 'center', gap: '5px',
                   }}>
-                    <span aria-hidden="true">🔒</span>
-                    {PRICE[key] || ''}
+                    {visiting() === key ? 'Free pass: 1 session' : <><span aria-hidden="true">🔒</span>{PRICE[key] || ''}</>}
                   </div>
                 )}
 
