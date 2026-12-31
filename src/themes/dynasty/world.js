@@ -27,6 +27,9 @@ import dynasty5 from '../../assets/music/dynasty-mccb_visuals-wither-tears-37080
 // ahmed_abdulaal "nature birds singing" 336990.
 // The file is loaded by utils/ambienceManager.js ("garden").
 
+// "Lights on" pictures of the flickering lanterns: the brightest moment of their own art, same size (lights/).
+const LIT_LAYERS = import.meta.glob('./lights/*.png', { eager: true, import: 'default' });
+
 // Desk look & widgets (colors, sizes, to-do paper, calendar, clock).
 const config = {
   name: 'Ancient Dynasty',
@@ -59,6 +62,9 @@ const config = {
     inactiveBtn: { bg: '#2a140d', color: '#d4a84b', border: '#d4a84b' },
     hideFlip: true,
   },
+  // Tap a lantern: its light goes on or off (the warm glow around it is in utils/taps.js). NOT saved.
+  lightToggles: Object.fromEntries(['desk', 'plum', 'red', 'wall']
+    .map((k) => [`dynasty-light-lantern-${k}.webp`, LIT_LAYERS[`./lights/dynasty-lit-light-lantern-${k}.png`]])),
   calendarComponent: CalendarSticker,
   stickyNoteSize: 180,
   maxItems: 5,

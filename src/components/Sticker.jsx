@@ -241,7 +241,7 @@ const Sticker = ({
             }}
           />
         )}
-        <Lamp src={src} name={alt} lit={lit} flip={`scaleX(${flippedX ? -1 : 1}) scaleY(${flippedY ? -1 : 1})`} />
+        <Lamp src={litSrc || src} name={alt} lit={lit} flip={`scaleX(${flippedX ? -1 : 1}) scaleY(${flippedY ? -1 : 1})`} />
         {alive && upright && <div style={{ position: "absolute", inset: 0, transform: flippedX ? "scaleX(-1)" : undefined, pointerEvents: "none" }}><Alive what={alive} seed={seed} name={alt} fresh={fresh} /></div>}
         {fresh && motion && justPut && <Sparkles />}
         </div>

@@ -4,7 +4,7 @@
 //   music:  tap = the music starts or stops, with little notes
 //   rain:   tap = the sound of rain starts or stops (ambienceManager). It also starts when someone puts the window on the desk.
 // The Space Cruiser has its own list in world.js (it has real "lights on" pictures).
-const WARM = '255, 214, 120', PINK = '214, 140, 255', GREEN = '140, 255, 90', STAR = '236, 255, 150', BLUE = '90, 190, 255', ROSE = '255, 90, 150';
+const WARM = '255, 214, 120', EMBER = '255, 168, 92', PINK = '214, 140, 255', GREEN = '140, 255, 90', STAR = '236, 255, 150', BLUE = '90, 190, 255', ROSE = '255, 90, 150';
 const row = (color, wide, ...spots) => ({ lights: spots.map(([x, y]) => [x, y, wide, color]) });
 
 const TAPS = {
@@ -18,6 +18,10 @@ const TAPS = {
   'cafe-light-blue-hanging': row(WARM, 130, [50, 84]), 'cafe-light-hanging': row(WARM, 130, [50, 82]),
   'cafe-light-sconce': row(WARM, 120, [68, 74]), 'cafe-light-sconcefancy': row(WARM, 170, [50, 70]),
   'cafe-light-sconceplain': row(WARM, 150, [50, 72]), 'cafe-light-table-lamp': row(WARM, 160, [50, 30]),
+  // Dynasty: the four lanterns flicker by themselves, so tapped they also show a steady bright picture (dynasty/lights/, see its world.js)
+  'dynasty-light-lantern-desk': row(WARM, 150, [50, 50]), 'dynasty-light-lantern-red': row(EMBER, 135, [50, 50]),
+  'dynasty-light-lantern-plum': row(WARM, 130, [50, 40]), 'dynasty-light-lantern-wall': row(WARM, 125, [58, 43]),
+  'dynasty-light-desklamp': row(WARM, 170, [42, 30]),
   steampunklightlamp: row(WARM, 150, [50, 63]), steampunkdesklamp: row(WARM, 120, [40, 42]),
   steampunklightlampbulb: row(WARM, 62, [12, 74], [36, 90], [62, 53], [90, 70]), steampunklightlampbulb2: row(WARM, 46, [6.5, 82], [30, 91], [50.5, 65], [72, 52], [94, 38]),
   'steampunk-animal-cat': { pet: [26, 12] }, steampunkanimalbirdperch: { pet: [48, 22] }, steampunkanimalbirdcage: { pet: [55, 46] },
