@@ -16,17 +16,39 @@ const ART = { 'balloon-pastel': [balloonPastel, 0.7], 'balloon-warm': [balloonWa
 const Gull = ({ x, y, k, wait }) => <g transform={`translate(${x} ${y}) scale(${k})`}><path className="al-wing" style={{ animationDelay: `${wait}s` }} d="M-10 -3Q-5 -7 0 0Q5 -7 10 -3Q5 -4.6 0 2Q-5 -4.6 -10 -3Z" /></g>;
 function Flyer({ what }) {
   if (what === 'gulls') return <svg viewBox="0 0 100 44"><Gull x={78} y={12} k={1.1} wait={0} /><Gull x={46} y={24} k={0.9} wait={-0.35} /><Gull x={18} y={14} k={0.8} wait={-0.6} /></svg>;
-  if (what === 'night-plane') return <span className="al-nightplane"><i /><i /><i /></span>;
-  if (what === 'shooting-star') return <span className="al-shoot" />;
   const [src, shape, wings] = ART[what];
   return <span className={wings ? 'al-pic al-wings' : 'al-pic'} style={{ backgroundImage: `url("${src}")`, aspectRatio: shape }} />;
 }
-const HOW = { plane: 'al-rare', 'shooting-star': 'al-star', bluebird: 'al-often', gulls: 'al-often', 'night-plane': 'al-often' };
+const HOW = { plane: 'al-rare', bluebird: 'al-often', gulls: 'al-often' };
 
 const Butterfly = ({ at: [x, y, w] }) => <span className="al-flutter" aria-hidden="true" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }}><span className="al-pic al-wings" style={{ backgroundImage: `url("${butterfly}")`, aspectRatio: 0.9 }} /></span>;
 
 // How far on their way they already are when someone has just put the window on the desk: in full view, so it moves right away.
-const SEEN = { plane: 0.1, 'shooting-star': 0.89, bluebird: 0.23, gulls: 0.25, 'night-plane': 0.22, airship: 0.46, 'airship-red': 0.68, boat: 0.45 };
+const SEEN = { plane: 0.1, bluebird: 0.23, gulls: 0.25, airship: 0.46, 'airship-red': 0.68, boat: 0.45 };
+
+// Shooting stars: one every few seconds, now and then two. Side, place, angle, speed and size are chance.
+const between = (a, b) => a + Math.random() * (b - a);
+function newStar(n) {
+  const size = [0.4, 0.65, 1, 1.5, 2.1][Math.floor(Math.random() * 5)] * between(0.9, 1.1), left = Math.random() < 0.5, tilt = between(12, 36);
+  return { n, at: {
+    left: `${left ? between(22, 48) : between(54, 80)}%`, top: `${between(9, 27)}%`, '--a': `${left ? tilt : 180 - tilt}deg`, '--far': `${between(16, 24) * (0.7 + size * 0.5)}cqw`,
+    width: `${6.5 * size + 2}cqw`, height: `max(1px, ${0.36 * size + 0.06}cqw)`, '--o': Math.min(1, 0.6 + size * 0.3), animationDuration: `${between(0.75, 1.35)}s`,
+  } };
+}
+function ShootingStars() {
+  const [stars, setStars] = useState([]);
+  useEffect(() => {
+    let n = 0, t;
+    const next = () => {
+      const star = newStar(n += 1);
+      setStars((old) => [...old.slice(-2), star]); // the last few stay until they have faded
+      t = setTimeout(next, Math.random() < 0.2 ? 450 : between(3500, 9500));
+    };
+    t = setTimeout(next, 1400);
+    return () => clearTimeout(t);
+  }, []);
+  return <span className="al-shoots">{stars.map(({ n, at }) => <span key={n} className="al-shoot" style={at} />)}</span>;
+}
 
 function View({ what, seed, fresh }) {
   const start = (seed % 89) / 89;
@@ -48,6 +70,7 @@ function View({ what, seed, fresh }) {
             </span>
           </span>
         ))}
+        {what.shooting && <ShootingStars />}
         {what.inside && <Butterfly at={what.inside} />}
       </span>
       {what.butterfly && <Butterfly at={what.butterfly} />}

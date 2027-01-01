@@ -8,7 +8,9 @@
 //
 // Saved in its own key, apart from desks and purchases:
 //   'cozydesk_garden' = { v: 1, got: [plant ids, in the order they bloomed], secs, fresh: id or null,
-//                        when: { plant id: day it first bloomed } }
+//                        when: { plant id: day it first bloomed },
+//                        gift: the plant Mugzy gave in the tour (Andy 1-1). It is in `got`, but it doesn't count as grown:
+//                              the first finished session still always gives a plant }
 //   'cozydesk_plant'  = 'off' when hidden in Settings
 import { useSyncExternalStore } from 'react';
 import { PLANTS, plantOf } from './plantArt';
@@ -31,14 +33,15 @@ const read = () => {
 let state = read();
 let shown = (() => { try { return localStorage.getItem(SHOW) !== 'off'; } catch { return true; } })();
 const listeners = new Set(), bloomListeners = new Set();
-const need = (got) => (got.length < 2 ? SOON : NEXT);
+const grown = (s) => s.got.length - (s.gift ? 1 : 0); // how many they grew themselves
+const need = (s) => (grown(s) < 2 ? SOON : NEXT);
 let best = 0; // the first plant grows along with the session and never shrinks when the timer is started over
 let snapshot = view();
 
 // How far it is (0 to 1), and how many real minutes of focus it still takes.
 function growth() {
-  const all = need(state.got), left = (all - state.secs) / SPEED;
-  if (state.got.length) return { part: state.secs / all, left, whole: all / SPEED };
+  const all = need(state), left = (all - state.secs) / SPEED;
+  if (grown(state)) return { part: state.secs / all, left, whole: all / SPEED };
   const t = timerStore.getState(), session = t.mode === 'work' ? t.timeLeft : t.workMins * 60;
   best = Math.max(best, state.secs / all, 1 - session / (t.workMins * 60));
   return { part: Math.min(best, 0.99), left: Math.min(left, session), whole: Math.min(all / SPEED, t.workMins * 60) };
@@ -58,7 +61,8 @@ function view() {
     stage: stageOf(part, whole),
     percent: Math.floor(part * 100),                    // the thin line in the focus bar
     minutesLeft: Math.max(1, Math.ceil(left / 60)),
-    first: !state.got.length,                           // nothing bloomed yet: finishing one session is enough
+    first: !grown(state),                               // nothing grown yet: finishing one session is enough
+    grown: grown(state), gift: plantOf(state.gift) || null,
   };
 }
 const emit = () => { // the screen is only redrawn when something you can see changed
@@ -96,8 +100,8 @@ timerStore.subscribe(() => {
   if (work && passed > 0 && (t.isRunning || t.isComplete)) {
     let { secs, got, fresh, when } = state;
     secs += passed * SPEED;
-    if (t.isComplete && !got.length) secs = Math.max(secs, SOON); // the first finished session always gives a plant
-    while (secs >= need(got)) { secs -= need(got); fresh = surprise(got); got = [...got, fresh]; if (!when[fresh]) when = { ...when, [fresh]: dayKey() }; }
+    if (t.isComplete && !grown(state)) secs = Math.max(secs, SOON); // the first finished session always gives a plant
+    while (secs >= need({ got, gift: state.gift })) { secs -= need({ got, gift: state.gift }); fresh = surprise(got); got = [...got, fresh]; if (!when[fresh]) when = { ...when, [fresh]: dayKey() }; }
     const bloomed = got !== state.got;
     state = { ...state, secs, got, fresh, when };
     if (bloomed || Date.now() - savedAt > 5000) { savedAt = Date.now(); save(); }
@@ -105,7 +109,7 @@ timerStore.subscribe(() => {
     if (bloomed) bloomListeners.forEach((fn) => fn(plantOf(fresh)));
   }
   if (stopped) save();
-  if (!state.got.length) emit(); // another focus time was chosen
+  if (!grown(state)) emit(); // another focus time was chosen
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && wasRunning) save(); });
 window.addEventListener('pagehide', () => { if (wasRunning) save(); });
@@ -115,6 +119,12 @@ export const garden = {
   onBloom(fn) { bloomListeners.add(fn); return () => bloomListeners.delete(fn); },
   // It has moved to the greenhouse: next to Mugzy stands a new seed.
   welcomed() { if (state.fresh) { state = { ...state, fresh: null }; save(); emit(); } },
+  // The first plant is a present, in the tour. Only for someone who has no plants at all.
+  giveGift(id) {
+    if (state.got.length || !plantOf(id)) return;
+    state = { ...state, got: [id], gift: id, when: { ...state.when, [id]: dayKey() } };
+    save(); emit();
+  },
   show(on) {
     shown = on;
     try { localStorage.setItem(SHOW, on ? 'on' : 'off'); } catch { /* storage blocked */ }
@@ -124,9 +134,10 @@ export const garden = {
 export const useGarden = () => useSyncExternalStore((fn) => { listeners.add(fn); return () => listeners.delete(fn); }, () => snapshot);
 
 // The tag on a plant that stands on a desk: its name, and that you grew it.
-export function tagOf(stickerName, { have, when }) {
+export function tagOf(stickerName, { have, when, gift, times }) {
   const plant = PLANTS.find((p) => stickerName?.replace(/\.[a-z0-9]+$/i, '') === `plant-${p.id}`);
   if (!plant) return undefined;
   if (!have.includes(plant.id)) return { title: plant.title, text: 'From the greenhouse' };
+  if (gift?.id === plant.id && times[plant.id] === 1) return { title: plant.title, text: 'A gift from Mugzy' };
   return { title: plant.title, text: when[plant.id] ? `You grew this. ${shortDay(when[plant.id])}` : 'You grew this' };
 }

@@ -9,21 +9,21 @@ const files = import.meta.glob('../assets/garden/plant-*.webp', { eager: true, i
 
 export const GROWING = [seed, sprout, small, bud]; // the same for every plant, so the bloom stays a surprise
 export const SHAPE = 452 / 664; // width / height of every plant picture
-// A new plant: add its picture as plant-<id>.webp and a line here. Never rename or remove an id.
+// A new plant: add its picture as plant-<id>.webp and a line here, with the world it belongs to. Never rename or remove an id.
 export const PLANTS = [
-  ['happy-daisy', 'Happy Daisy'], ['strawberry-pal', 'Strawberry Pal'],
-  ['coffee-sprout', 'Coffee Sprout'], ['roma-rose', 'Roma Rose'],
-  ['dj-cactus', 'DJ Cactus'], ['moonlight-lavender', 'Moonlight Lavender'],
-  ['gear-bloom', 'Gear Bloom'], ['bulb-tulip', 'Bulb Tulip'],
-  ['planet-poppy', 'Planet Poppy'], ['moon-snapper', 'Moon Snapper'],
-  ['garden-bamboo', 'Garden Bamboo'], ['plum-blossom', 'Plum Blossom'],
-  ['rosy-tulip', 'Rosy Tulip'], ['cherry-twins', 'Cherry Twins'],
-  ['mixtape-fern', 'Mixtape Fern'], ['midnight-monstera', 'Midnight Monstera'],
-  ['kettle-ivy', 'Kettle Ivy'], ['copper-cactus', 'Copper Cactus'],
-  ['lemon-tree', 'Lemon Tree'], ['kitchen-basil', 'Kitchen Basil'],
-  ['crater-mushrooms', 'Crater Mushrooms'], ['star-vine', 'Star Vine'],
-  ['pink-peony', 'Pink Peony'], ['white-orchid', 'White Orchid'],
-].map(([id, title]) => ({ id, title, name: `plant-${id}.webp`, src: files[`../assets/garden/plant-${id}.webp`] }));
+  ['happy-daisy', 'Happy Daisy', 'cozykawaii'], ['strawberry-pal', 'Strawberry Pal', 'cozykawaii'],
+  ['coffee-sprout', 'Coffee Sprout', 'cafe'], ['roma-rose', 'Roma Rose', 'cafe'],
+  ['dj-cactus', 'DJ Cactus', 'lofi'], ['moonlight-lavender', 'Moonlight Lavender', 'lofi'],
+  ['gear-bloom', 'Gear Bloom', 'steampunk'], ['bulb-tulip', 'Bulb Tulip', 'steampunk'],
+  ['planet-poppy', 'Planet Poppy', 'spacecruiser'], ['moon-snapper', 'Moon Snapper', 'spacecruiser'],
+  ['garden-bamboo', 'Garden Bamboo', 'dynasty'], ['plum-blossom', 'Plum Blossom', 'dynasty'],
+  ['rosy-tulip', 'Rosy Tulip', 'cozykawaii'], ['cherry-twins', 'Cherry Twins', 'cozykawaii'],
+  ['mixtape-fern', 'Mixtape Fern', 'lofi'], ['midnight-monstera', 'Midnight Monstera', 'lofi'],
+  ['kettle-ivy', 'Kettle Ivy', 'steampunk'], ['copper-cactus', 'Copper Cactus', 'steampunk'],
+  ['lemon-tree', 'Lemon Tree', 'cafe'], ['kitchen-basil', 'Kitchen Basil', 'cafe'],
+  ['crater-mushrooms', 'Crater Mushrooms', 'spacecruiser'], ['star-vine', 'Star Vine', 'spacecruiser'],
+  ['pink-peony', 'Pink Peony', 'dynasty'], ['white-orchid', 'White Orchid', 'dynasty'],
+].map(([id, title, world]) => ({ id, title, world, name: `plant-${id}.webp`, src: files[`../assets/garden/plant-${id}.webp`] }));
 
 export const plantOf = (id) => PLANTS.find((p) => p.id === id);
 // A plant standing on a desk is a normal sticker called "plant-<id>".

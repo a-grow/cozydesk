@@ -98,6 +98,17 @@ export default function SessionEnd({ onBusy }) {
   );
 }
 
+// The same big moment for the plant Mugzy gives in the tour (Andy 1-1). The button puts it on the desk.
+export function GiftMoment({ plant, onDone }) {
+  const motion = useMotion(), box = useRef(null);
+  useEffect(() => { soundManager.play('sfx_timer_end'); box.current?.focus({ preventScroll: true }); }, []);
+  return (
+    <div ref={box} tabIndex={-1} className={motion ? 'se cd-ui' : 'se se-still cd-ui'} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+      <PlantCard plants={[plant]} present onDone={() => { soundManager.play('sfx_place_note'); onDone(); }} />
+    </div>
+  );
+}
+
 const PETALS = ['#f6b73c', '#f3a9c4', '#8cc06a', '#ffd98a', '#e98b6d', '#b9dc9a'], GOLD = ['#ffd773', '#f6b73c', '#fff0c2', '#d9962b'];
 
 function Petals({ colors }) {
@@ -108,10 +119,10 @@ function Petals({ colors }) {
   return <div className="se-petals" aria-hidden="true">{petals.map((style, i) => <i key={i} style={style} />)}</div>;
 }
 
-function PlantCard({ plants, onDone }) {
-  const { have, all, times } = garden.now();
+function PlantCard({ plants, onDone, present }) {
+  const { have, all, times, gift, grown } = garden.now();
   const mins = timerStore.getState().workMins;
-  const title = plants.length > 1 ? `${plants.length} new plants!` : times[plants[0].id] > 1 ? 'It bloomed again!' : all ? 'Your greenhouse is full!' : have.length === 1 ? 'Your first plant!' : 'A new plant!';
+  const title = present ? 'Your first plant!' : plants.length > 1 ? `${plants.length} new plants!` : times[plants[0].id] > 1 ? 'It bloomed again!' : all ? 'Your greenhouse is full!' : gift && grown === 1 ? 'You grew this one yourself!' : have.length === 1 ? 'Your first plant!' : 'A new plant!';
   return (
     <>
       <Petals colors={PETALS} />
@@ -123,8 +134,8 @@ function PlantCard({ plants, onDone }) {
           <img className="se-mugzy" src={forScreen(cheer)} alt="" />
         </div>
         <div className="se-foot">
-          <div className="se-tag"><b>{plants.slice(-3).map((p) => p.title).join(' + ')}</b><span>{mins} minute{mins === 1 ? '' : 's'} of focus &nbsp;·&nbsp; {have.length} of {PLANTS.length}</span></div>
-          <button type="button" className="se-go" onClick={onDone}>Keep {plants.length > 1 ? 'them' : 'it'}</button>
+          <div className="se-tag"><b>{plants.slice(-3).map((p) => p.title).join(' + ')}</b>{plants.length === 1 && <em>{nameOf(plants[0].world)} World</em>}<span>{present ? 'A gift from Mugzy' : `${mins} minute${mins === 1 ? '' : 's'} of focus`} &nbsp;·&nbsp; {have.length} of {PLANTS.length}</span></div>
+          <button type="button" className="se-go" onClick={onDone}>{present ? 'Put it on my desk' : plants.length > 1 ? 'Keep them' : 'Keep it'}</button>
         </div>
       </main>
     </>

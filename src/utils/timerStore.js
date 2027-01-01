@@ -24,7 +24,9 @@ const state = {
   longBreak: true,    // a longer break after every 4 sessions
   tell: false,        // a message from the computer when time is up
   music: true,        // Start Focus also starts the music
+  short: false,       // the very first session of a new visitor: 1 minute to try it, then it is 25 again (Andy 1-1)
 };
+const FIRST_MINS = 1;
 const CHOICES = ['workMins', 'breakMins', 'autoStart', 'longBreak', 'tell', 'music'];
 
 const listeners = new Set();
@@ -39,9 +41,9 @@ function save() {
   if (isRestoreDone()) return; // a backup was just restored: don't overwrite it before the reload
   savedAt = Date.now();
   try {
-    const { timeLeft, mode, isRunning, isComplete, round, long } = state;
+    const { timeLeft, mode, isRunning, isComplete, round, long, short } = state;
     localStorage.setItem(KEY, JSON.stringify({
-      ...Object.fromEntries(CHOICES.map((k) => [k, state[k]])), timeLeft, mode, isRunning, isComplete, round, long, at: savedAt, tab: TAB,
+      ...Object.fromEntries(CHOICES.map((k) => [k, state[k]])), timeLeft, mode, isRunning, isComplete, round, long, short, at: savedAt, tab: TAB,
     }));
   } catch { /* storage full or blocked: the timer still works */ }
 }
@@ -87,6 +89,13 @@ function stop() {
 const breakLength = () => (state.long ? Math.max(LONG_MINS, state.breakMins) : state.breakMins);
 const fullTime = () => (state.mode === 'work' ? state.workMins : breakLength()) * 60;
 
+// The short first session is finished: from now on the normal 25.
+function endShort() {
+  if (!state.short) return;
+  state.short = false;
+  state.workMins = 25;
+}
+
 function finish() {
   stop();
   state.isRunning = false;
@@ -98,7 +107,10 @@ function finish() {
   if (state.autoStart) setTimeout(() => { if (state.isComplete) nextPhase(); }, 6000); // time to see the flower
 }
 function nextPhase() {
-  if (state.mode === 'work') {
+  if (state.mode === 'work' && state.short) { // nobody needs a break after 1 minute: the button starts a real session
+    endShort();
+    state.round = 0;
+  } else if (state.mode === 'work') {
     state.long = state.longBreak && state.round >= LONG_EVERY;
     if (state.long) state.round = 0;
     state.mode = 'break';
@@ -157,6 +169,8 @@ try {
     state.breakMins = mins(old.breakMins, 5);
     for (const k of ['autoStart', 'longBreak', 'tell', 'music']) if (typeof old[k] === 'boolean') state[k] = old[k];
     state.round = Math.max(0, Math.min(LONG_EVERY, Math.round(old.round) || 0));
+    state.short = old.short === true;
+    if (old.isComplete) endShort();
     state.timeLeft = state.workMins * 60;
     const away = Math.max(0, Date.now() - (Number(old.at) || 0)); // a clock that was set back is no reason to lose a session
     if (!old.isComplete && Number.isFinite(old.timeLeft) && old.timeLeft > 0 && away < 12 * 3600 * 1000) {
@@ -209,6 +223,7 @@ export const timerStore = {
     soundManager.play('sfx_timer_reset');
     audioManager.pauseWithFocus();
     stop();
+    if (state.isComplete && state.mode === 'work') endShort();
     state.isRunning = false;
     state.isComplete = false;
     state.timeLeft = fullTime();
@@ -220,6 +235,7 @@ export const timerStore = {
     if (state.mode !== 'break' && !state.isComplete) return;
     soundManager.play('sfx_click_button');
     stop();
+    if (state.mode === 'work') endShort();
     state.mode = 'work';
     state.long = false;
     state.isRunning = false;
@@ -228,7 +244,17 @@ export const timerStore = {
     changed();
   },
 
+  // A brand-new visitor, once (main.jsx). Never for someone who already has a timer.
+  firstSession() {
+    try { if (localStorage.getItem(KEY)) return; } catch { return; }
+    state.short = true;
+    state.workMins = FIRST_MINS;
+    state.timeLeft = FIRST_MINS * 60;
+    changed();
+  },
+
   setWork(v) {
+    state.short = false; // they chose: that stays
     state.workMins = Math.max(1, Math.min(99, v || 1));
     if (!state.isRunning && !state.isComplete && state.mode === 'work') state.timeLeft = state.workMins * 60;
     changed();

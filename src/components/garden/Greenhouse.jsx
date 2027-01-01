@@ -9,14 +9,15 @@ import post from '../../assets/garden/shelf-post.webp';
 import plate from '../../assets/garden/shelf-plate.webp';
 import mugzy from '../../assets/mascot/mug-talk2.png';
 import TalkBox from '../story/TalkBox';
+import { THEME_CONFIGS } from '../../themes/themeRegistry';
 import './garden.css';
 
 const columns = () => { const w = window.innerWidth; return w < 700 ? 3 : w < 1000 && window.innerHeight > w ? 4 : 6; };
 
 // The greenhouse: your plants in the order they bloomed, then the one that is growing, then empty plates.
-export default function Greenhouse({ onPlace, onClose, guide, onGuided, phone }) {
-  const { have, all, fresh, first, stage, minutesLeft, times } = useGarden();
-  const [arrived] = useState(fresh?.id);          // the one that just moved in gets a little hop
+export default function Greenhouse({ onPlace, onClose, guide, onGuided, phone, welcome }) {
+  const { have, all, fresh, first, gift, stage, minutesLeft, times } = useGarden();
+  const [arrived] = useState(fresh?.id || (welcome && gift?.id));          // the one that just moved in gets a little hop
   const [cols, setCols] = useState(columns);
   const back = useRef(null);
   useEffect(() => {
@@ -39,7 +40,7 @@ export default function Greenhouse({ onPlace, onClose, guide, onGuided, phone })
   const rows = [];
   for (let i = 0; i < slots.length; i += cols) rows.push(slots.slice(i, i + cols));
   const minutes = `${minutesLeft} more minute${minutesLeft === 1 ? '' : 's'}`;
-  const say = first ? 'Finish one focus session and your first plant blooms. I wonder what it is!'
+  const say = first ? `Finish one focus session and your ${have.length ? 'next' : 'first'} plant blooms. I wonder what it is!`
     : all ? 'You grew them all! Press a plant to put it on your desk.'
       : have.length === 12 ? `Your greenhouse just got bigger! There are ${PLANTS.length - 12} more plants to discover.`
         : `Press a plant to put it on your desk. The next one blooms after ${minutes} of focus.`;
@@ -57,7 +58,7 @@ export default function Greenhouse({ onPlace, onClose, guide, onGuided, phone })
               {row.map((p, i) => (p === 'growing'
                 ? <div className="gd-slot" key="growing"><img src={GROWING[stage]} alt="" /><span>Growing now</span></div>
                 : p
-                  ? <button type="button" className={`gd-slot ${p.id === arrived ? 'gd-new' : ''} ${guiding && p.id === show.id ? 'gd-guide' : ''}`} key={p.id} title="Put it on my desk" onClick={() => onPlace(p)}><img src={p.src} alt="" />{times[p.id] > 1 && <em title={`You grew ${times[p.id]} of these`}>×{times[p.id]}</em>}<span>{p.title}</span></button>
+                  ? <button type="button" className={`gd-slot ${p.id === arrived ? 'gd-new' : ''} ${guiding && p.id === show.id ? 'gd-guide' : ''}`} key={p.id} data-gift={p.id === gift?.id || undefined} aria-label={`${p.title}, from the ${THEME_CONFIGS[p.world]?.name} world. Put it on my desk`} onClick={() => onPlace(p)}><i className="gd-from" aria-hidden="true" style={p.id === 'mixtape-fern' ? { marginBottom: 'calc(var(--p) * -0.44)' } : undefined /* the only really short plant */}>{THEME_CONFIGS[p.world]?.name} World</i><img src={p.src} alt="" />{times[p.id] > 1 && <em title={`You grew ${times[p.id]} of these`}>×{times[p.id]}</em>}<span>{p.title}</span></button>
                   : <div className="gd-slot" key={i}><img className="gd-plate" src={plate} alt="" /></div>))}
             </div>
           ))}

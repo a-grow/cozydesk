@@ -13,6 +13,7 @@ import { markNewsSeen } from "./utils/news.js";
 import './index.css';
 import { installManager } from './utils/installManager.js';
 import { count, setCounts, startCounting } from './utils/visitCounter.js';
+import { timerStore } from './utils/timerStore';
 
 installManager.init();
 startCounting();
@@ -49,6 +50,7 @@ function AppGate() {
     setThemeDirect(world);
     setCounts(true);
     count(`app-tried-${world}`, `App: tried ${WORLDS.find((w) => w.key === world)?.config.name}`);
+    timerStore.firstSession(); // 1 minute, so they see a plant grow and bloom before they leave
     startTour(); // Mugzy says hello (components/story)
     markNewsSeen();
     recordTermsAgreement();

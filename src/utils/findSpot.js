@@ -1,7 +1,7 @@
 // A nice free place on the desk for a plant from the greenhouse.
 // shape = the picture's width divided by its height.
-export function findSpot(desk, { width, height }, shape = 1) {
-  const w = 0.1, h = Math.min(0.5, (w * width) / shape / height);
+export function findSpot(desk, { width, height }, shape = 1, w = 0.1) {
+  const h = Math.min(0.5, (w * width) / shape / height);
   const taken = [
     ...desk.stickers.map((s) => ({ x: s.xRatio, y: s.yRatio, w: s.wRatio, h: Math.min(s.hRatio, 0.5) })),
     ...desk.papers.map((p) => ({ x: p.xRatio, y: p.yRatio, w: (p.w || 300) / width, h: (p.h || 330) / height })),

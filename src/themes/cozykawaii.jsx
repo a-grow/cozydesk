@@ -16,7 +16,7 @@ import Mugzy from "../components/Mugzy";
 import FocusOverlay from "../components/FocusOverlay";
 import DeskCards from "../components/DeskCards";
 import DeskChoice from "../components/DeskChoice";
-import SessionEnd from "../components/session/SessionEnd";
+import SessionEnd, { GiftMoment } from "../components/session/SessionEnd";
 import { count } from '../utils/visitCounter';
 import { tourPending, onTourChange, takeHandlesTip } from "../utils/tourState";
 import { onFocusChange } from "../utils/focusBus";
@@ -248,10 +248,11 @@ export default function Cozykawaii() {
   const guided = () => { setGuide(false); try { localStorage.setItem('cozydesk_tip_place', 'seen'); } catch { /* storage blocked */ } };
   const hasPlant = desk.stickers.some((s) => s.name?.startsWith('plant-'));
   useEffect(() => { if (guide && hasPlant) guided(); }, [guide, hasPlant]);
-  const placePlant = (plant) => {
-    if (guide) setTimeout(() => mugzySay('There it is! Drag it anywhere you like.', 'wave'), 900);
+  const [giftCard, setGiftCard] = useState(false); // the big card of the plant Mugzy gives in the tour
+  const placePlant = (plant, inTour) => { // in the tour Mugzy is talking already
+    if (guide && !inTour) setTimeout(() => mugzySay('There it is! Drag it anywhere you like.', 'wave'), 900);
     guided();
-    const spot = findSpot(desk, dimensions, SHAPE);
+    const spot = findSpot(desk, dimensions, SHAPE, inTour ? 0.08 : 0.1); // the gift is a bit smaller: the decorated desk is full
     desk.addStickerAtPosition(plant, spot.x, spot.y, spot);
     setGreenhouse(false);
     const v = viewRef.current; // a phone slides to where it stands
@@ -1024,11 +1025,14 @@ export default function Cozykawaii() {
 
       {/* ── The plant that grows while you focus, and its greenhouse ── */}
       <Plant phone={layout.pan} bottom={layout.pan && !layout.side ? window.innerHeight - layout.areaH + 32 : 14} right={layout.side ? (layout.low ? 20 : 258) : layout.pan ? 8 : 20} onOpen={openGreenhouse} />
-      {greenhouse && <Suspense fallback={null}><Greenhouse guide={guide && !touring && !talking} onGuided={guided} phone={layout.pan} onPlace={placePlant} onClose={() => setGreenhouse(false)} /></Suspense>}
+      {greenhouse && <Suspense fallback={null}><Greenhouse welcome={touring || talking} guide={guide && !touring && !talking} onGuided={guided} phone={layout.pan} onPlace={placePlant} onClose={() => setGreenhouse(false)} /></Suspense>}
 
       {/* ── Mugzy's talking box ── */}
       {desk.choosing && !guest && !firstDesk.is && <DeskChoice key={themeName} onChoose={chooseDesk} />}
       {!desk.choosing && !movingIn && <Story
+        world={themeName}
+        onGift={() => setGiftCard(true)}
+        paused={giftCard}
         touring={touring}
         empty={desk.isEmpty}
         greenhouse={greenhouse}
@@ -1038,6 +1042,8 @@ export default function Cozykawaii() {
         isNew={isNew}
         setBusy={(on) => { setTalking(on); if (on) { setPanel(null); setSelectedId(null); setFolded(false); } }}
       />}
+
+      {giftCard && garden.gift && <GiftMoment plant={garden.gift} onDone={() => { setGiftCard(false); placePlant(garden.gift, true); }} />}
 
       {/* ── After a session: a new plant, the free pass ── */}
       <SessionEnd onBusy={(on) => { setMoment(on); if (on) { setPanel(null); setSelectedId(null); mugzySay(null); } }} />

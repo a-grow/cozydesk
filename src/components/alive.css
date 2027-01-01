@@ -38,24 +38,24 @@
 .al-view { overflow: hidden; container-type: size; -webkit-mask: center / 100% 100% no-repeat; mask: center / 100% 100% no-repeat; }
 .al-back { transform: scaleX(-1); }
 .al-fly { position: absolute; left: 0; animation: al-often 24s linear infinite both; will-change: transform; }
-.al-slow { animation-name: al-slow; } .al-rare { animation-name: al-rare; } .al-star { animation-name: al-star; animation-timing-function: ease-in; }
+.al-slow { animation-name: al-slow; } .al-rare { animation-name: al-rare; }
 @keyframes al-often { 0% { transform: translateX(calc(var(--w) * -1.3cqw)); } 58%, 100% { transform: translateX(104cqw); } }
 @keyframes al-slow { 0% { transform: translateX(calc(var(--w) * -1.3cqw)); } 100% { transform: translateX(104cqw); } }
 @keyframes al-rare { 0% { transform: translateX(calc(var(--w) * -1.3cqw)); } 26%, 100% { transform: translateX(104cqw); } }
-@keyframes al-star { 0%, 90% { transform: translate(24cqw, 0); opacity: 0; } 91% { opacity: 1; } 94% { opacity: 1; } 96%, 100% { transform: translate(64cqw, 26cqh); opacity: 0; } }
 .al-bob { display: block; animation: al-bob 3.4s ease-in-out infinite alternate; }
 @keyframes al-bob { from { transform: translateY(-1.1cqh); } to { transform: translateY(1.1cqh); } }
 .al-boat { animation-name: al-rock; transform-origin: 50% 90%; } @keyframes al-rock { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
-.al-plane { animation-duration: 5s; } .al-shooting-star { animation: none; } .al-balloon-pastel, .al-balloon-warm { animation-duration: 7s; }
+.al-plane { animation-duration: 5s; } .al-balloon-pastel, .al-balloon-warm { animation-duration: 7s; }
 .al-pic { display: block; width: 100%; background: 0 0 / 100% 100% no-repeat; }
 .al-wings { background-size: 200% 100%; animation: al-flap 0.44s steps(1) infinite; } @keyframes al-flap { 50% { background-position: 100% 0; } }
 .al-fly svg { display: block; width: 100%; overflow: visible; fill: rgba(70, 48, 38, 0.72); }
 .al-wing { animation: al-gull 0.95s ease-in-out infinite alternate; } @keyframes al-gull { from { transform: scaleY(1.15); } to { transform: scaleY(-0.35); } }
-.al-nightplane { position: relative; display: block; width: 100%; aspect-ratio: 5; }
-.al-nightplane i { position: absolute; top: 30%; width: max(2px, 0.55cqw); aspect-ratio: 1; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 5px 1px rgba(255, 240, 200, 0.8); }
-.al-nightplane i:nth-child(2) { left: 42%; top: 8%; } .al-nightplane i:nth-child(3) { left: 84%; background: #ff6a5e; box-shadow: 0 0 6px 2px rgba(255, 90, 80, 0.85); animation: al-blink 1.3s steps(1) infinite; }
 @keyframes al-blink { 40% { opacity: 0.05; } }
-.al-shoot { display: block; height: max(1.5px, 0.35cqw); border-radius: 9px; background: linear-gradient(90deg, transparent, rgba(255, 250, 225, 0.95)); transform: rotate(27deg); }
+/* They pass behind the moon: a round hole where it hangs. */
+.al-shoots { position: absolute; inset: 0; --moon: radial-gradient(circle 5cqw at 67.6% 24%, transparent 94%, #000); -webkit-mask: var(--moon); mask: var(--moon); }
+.al-shoot { position: absolute; border-radius: 9px; opacity: 0; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, rgba(214, 226, 255, 0.55) 60%, #fffbe9); animation: al-shoot 1s ease-out both; }
+.al-shoot::after { content: ''; position: absolute; right: 0; top: 50%; height: 240%; aspect-ratio: 1; border-radius: 50%; transform: translate(40%, -50%); background: radial-gradient(circle, #fff 22%, rgba(255, 246, 214, 0.7) 42%, transparent 70%); }
+@keyframes al-shoot { 0% { opacity: 0; transform: rotate(var(--a)) translateX(0) scaleX(0.3); } 18% { opacity: var(--o); } 65% { opacity: var(--o); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--far)) scaleX(1); } }
 .al-flutter { position: absolute; pointer-events: none; animation: al-flutter 11s ease-in-out infinite; } .al-flutter .al-wings { animation-duration: 0.3s; }
 /* It looks to the right: out to the right, then it turns round (mirrored, 0.2 s) and flies back to the left. */
 @keyframes al-flutter { 0% { transform: translate(0%, 0%) scaleX(1) rotate(0deg); } 22% { transform: translate(110%, -90%) scaleX(1) rotate(-9deg); } 40% { transform: translate(210%, -10%) scaleX(1) rotate(7deg); } 49% { transform: translate(240%, -110%) scaleX(1) rotate(0deg); } 51% { transform: translate(240%, -110%) scaleX(-1) rotate(0deg); } 74% { transform: translate(100%, 20%) scaleX(-1) rotate(7deg); } 98% { transform: translate(0%, 0%) scaleX(-1) rotate(0deg); } 100% { transform: translate(0%, 0%) scaleX(1) rotate(0deg); } }

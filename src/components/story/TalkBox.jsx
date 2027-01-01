@@ -64,7 +64,7 @@ function Words({ text, shown }) {
 // Only the button goes on, or the thing the hand points at (Andy 12-29: a stray click on Start Focus ended the tour).
 // A click anywhere else shows the whole sentence, and after that makes the button or the hand hop. Enter and Space go on.
 // At the end he walks to his own corner. What a line can hold: Story.jsx.
-export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onPanel, onPlace, onDone, onSkip }) {
+export default function TalkBox({ lines, paused, phone, greenhouse, onGreenhouse, onPanel, onPlace, onDone, onSkip }) {
   const [at, setAt] = useState(0);
   const [shown, setShown] = useState(0);
   const line = lines[at];
@@ -77,7 +77,7 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onPane
   useEffect(() => { [...MOUTH, ...lines.map((l) => POSES[l.pose])].forEach((src) => { new Image().src = forScreen(src); }); }, [lines]);
 
   useEffect(() => {
-    if (!typing) return;
+    if (!typing || paused) return; // paused: the big card of the first plant is open
     const letters = lineRef.current.text.replaceAll('*', '');
     const before = letters[shown - 1] || '';
     // A small breath after a comma or a full stop, like talking.
@@ -88,7 +88,7 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onPane
       setShown(shown + 1);
     }, wait);
     return () => clearTimeout(t);
-  }, [shown, typing, length]);
+  }, [shown, typing, length, paused]);
 
   // The walk home: from the box to his corner, then the tour is over.
   const face = useRef(null);
@@ -107,7 +107,7 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onPane
 
   const next = useCallback(() => { if (at + 1 < lines.length) { setAt(at + 1); setShown(0); } else finish(); }, [at, lines.length, finish]);
   const go = useCallback(() => {
-    if (line.act === 'place' && !typing) { soundManager.play('sfx_place_note'); onPlace(); return; } // the first plant (Greenhouse.jsx)
+    if ((line.act === 'place' || line.act === 'gift') && !typing) { if (line.act === 'place') soundManager.play('sfx_place_note'); onPlace(); return; } // the first plant (Greenhouse.jsx), or Mugzy's gift (Story.jsx)
     if (typing) { setShown(length); return; }
     soundManager.play('sfx_click_button');
     if (line.act === 'desk') { onGreenhouse(false); return; } // the effect below goes on
@@ -119,7 +119,7 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onPane
   // However they leave the greenhouse, he goes on with his story.
   const wasIn = useRef(false);
   useEffect(() => {
-    if (wasIn.current && !greenhouse && line.act === 'desk') next();
+    if (wasIn.current && !greenhouse && (line.act === 'desk' || line.act === 'gift')) next();
     wasIn.current = greenhouse;
   }, [greenhouse]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -128,14 +128,14 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onPane
   const nudge = () => (line.act ? hand : button).current?.animate([{ translate: '0 0' }, { translate: '0 -12px' }, { translate: '0 0' }, { translate: '0 -7px' }, { translate: '0 0' }], { duration: 520, easing: 'ease-out' });
 
   useEffect(() => {
-    if (walk) return undefined;
+    if (walk || paused) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape' && onSkip) { e.preventDefault(); onSkip(); return; }
       if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('.tb')) { e.preventDefault(); e.stopPropagation(); go(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [go, onSkip, walk]);
+  }, [go, onSkip, walk, paused]);
 
   // A soft dark over everything else, a bright ring and a pointing hand at the thing he is talking about.
   const [ring, setRing] = useState(null);
@@ -156,10 +156,11 @@ export default function TalkBox({ lines, phone, greenhouse, onGreenhouse, onPane
     const { clientX: x, clientY: y } = e;
     // The bright thing, the hand and its words all count.
     const lit = [ring, ...[...(hand.current?.querySelectorAll('svg, b') || [])].map((el) => el.getBoundingClientRect())].some((q) => q && x > q.left && x < q.left + q.width && y > q.top && y < q.top + q.height);
-    if (typing && lit && line.act === 'place') { soundManager.play('sfx_place_note'); onPlace(); } // no need to read to the end
+    if (typing && lit && (line.act === 'place' || line.act === 'gift')) { if (line.act === 'place') soundManager.play('sfx_place_note'); onPlace(); } // no need to read to the end
     else if (typing || (line.act && lit)) go(); else nudge();
   };
 
+  if (paused) return null;
   if (line.signs) return <div className="tb-all" role="dialog" aria-label="The two little signs on stickers" onClick={(e) => { e.stopPropagation(); nudge(); }}><Signs phone={phone} nextRef={button} onNext={go} /></div>;
 
   // When the box would cover what he points at, it moves to the top.

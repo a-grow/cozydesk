@@ -16,6 +16,7 @@ const bubbles = (box, water) => ({ bubbles: box, water });         // [left, top
 //   twinkle: [x %, y %, size %] stars, glints on water; bulbs: the same for light bulbs
 //   gear: [x %, y %, size %] a painted gear that ticks round; puffs: [x %, y %, size %] steam that hisses out now and then
 //   stars: [x %, y %, size %] painted stars: two or three shine at a time, by chance
+//   shooting: shooting stars, each one from another side and with another size (Andy 1-1: no plane at night, you only saw its lights)
 //   butterfly / inside: a butterfly that flutters at [x %, y %, size %]; inside = behind the same map as the flyers
 const maps = import.meta.glob('../assets/alive/sky-*.webp', { eager: true, import: 'default' });
 const outside = (sky, fly, more = {}) => ({ sky: maps[`../assets/alive/sky-${sky}.webp`], fly, ...more });
@@ -30,7 +31,7 @@ const ALIVE = {
   ],
   '29.4% 18%, 48% 17.6%, 48% 53.6%, 23.2% 53.6%, 25.4% 48%, 27.4% 40%, 28.7% 28%', '21.9% 56.8%, 48% 56.8%, 48% 86.4%, 33.8% 86.4%, 33.6% 79.6%, 24.4% 79.6%, 24.4% 86.4%, 21.9% 86.4%',
   '52% 17.6%, 67.6% 17.8%, 69.4% 19.5%, 70.3% 30%, 72.6% 41%, 76.2% 49%, 78.6% 53.6%, 52% 53.6%', '52% 56.8%, 79.6% 56.8%, 79.6% 86.4%, 76.6% 86.4%, 75.6% 83.4%, 71% 81.4%, 67.4% 81.6%, 66% 79.8%, 63.6% 82.6%, 58.4% 84.2%, 58.4% 86.4%, 52% 86.4%'),
-  lofiwindowcityclearsky: outside('clear', [['night-plane', 24, 7, 44], ['shooting-star', 13, 13, 31]], { twinkle: [[25.6, 19.6, 4], [31.8, 19, 3], [24.7, 33.6, 4], [38.2, 46, 3.4], [42, 37, 3], [55, 40.6, 3.4], [64.5, 40.6, 3], [75.8, 24.6, 4], [73.8, 33.6, 2.6]] }),
+  lofiwindowcityclearsky: outside('clear', [], { shooting: true, twinkle: [[25.6, 19.6, 4], [31.8, 19, 3], [24.7, 33.6, 4], [38.2, 46, 3.4], [42, 37, 3], [55, 40.6, 3.4], [64.5, 40.6, 3], [75.8, 24.6, 4], [73.8, 33.6, 2.6]] }),
   'cafe-wallart-window-cozy-city': outside('city', [['gulls', 17, 15, 29], ['plane', 20, 9, 71]], { neon: true, bulbs: [[22.5, 13.5], [29.7, 15], [42.5, 17.5], [55.3, 17.2], [67.4, 15.6], [73.8, 13.2], [90.7, 48], [75.7, 89]] }),
   'cafe-wallart-window-italy': outside('italy', [['gulls', 13, 20, 31], ['gulls', 38, 20, 26]], { leaves: '30.6% 33%, 69% 33%, 69% 93%, 30.6% 93%' }),
   'cafe-wallart-window-modern': outside('modern', [['balloon-warm', 31, 5.4, 110], ['gulls', 38, 11, 30]], { twinkle: [[60.8, 81, 1.6], [61.6, 85, 2], [59.8, 88, 1.8], [61, 91, 1.6], [43, 84, 1.2], [52, 87, 1.2], [70, 85, 1.2]] }),

@@ -29,6 +29,7 @@
 @keyframes se-up { from { transform: translateY(18px); opacity: 0; } }
 .se-tag { padding: 11px 30px 12px; border-radius: 22px; background: #fffaf1; border: 3px solid #e2a33a; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
 .se-tag b { display: block; font-family: DynaPuff, 'Nunito', sans-serif; font-size: 27px; line-height: 1.2; color: #b9531a; }
+.se-tag em { display: block; margin: 1px 0 3px; font-style: normal; font-size: 17px; font-weight: 800; color: #4b3323; }
 .se-tag span { font-size: 16px; font-weight: 700; color: #7a5a42; }
 .se-petals { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .se-petals i { position: absolute; top: -30px; width: calc(15px * var(--s)); height: calc(22px * var(--s)); border-radius: 0 100% 0 100%; opacity: 0.92; animation: se-fall linear infinite; }

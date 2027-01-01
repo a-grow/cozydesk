@@ -19,7 +19,7 @@ export function helloLine(now = new Date()) {
 }
 const REST = ['Break time! Shoulders down, big stretch.', 'I need a refill. You too?', "Look at something far away. I'll wait here.", 'Break! Go say hi to someone.', "I'm taking a tiny nap. Wake me up later.", 'A glass of water would be nice now.'];
 const DONE = ['That was a good one!', 'Look at you go!', 'Done! I kept your seat warm.', 'Nice and steady. I like working with you.'];
-const HI = ['Hi hi!', 'Hey! That tickles.', "Shall we do 25 minutes? I'll sit with you.", "I'm full of coffee. Literally.", 'Everything on this desk can move. Except me, I live here.', 'There is rain under Sound. Just saying.', 'I like what you did with the place.'];
+const HI = ['Hi hi!', 'Hey! That tickles.', "Shall we do a session? I'll sit with you.", "I'm full of coffee. Literally.", 'Everything on this desk can move. Except me, I live here.', 'There is rain under Sound. Just saying.', 'I like what you did with the place.'];
 const SHH = ['Shh, we are focusing.', "You're doing great. Keep going!", "I'm right here."];
 
 // Once a day, for people who have been here before (`known`).
